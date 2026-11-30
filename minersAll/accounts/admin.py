@@ -1,23 +1,29 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.utils.translation import gettext_lazy as _
 
-from minersAll.accounts.models import HealthUser, Condition
+from minersAll.accounts.models import Condition, HealthUser
 
 
 @admin.register(HealthUser)
 class HealthUserAdmin(UserAdmin):
     fieldsets = (
         (None, {"fields": ("username", "email", "password")}),
-        ("Health profile", {
+        (_("Health profile"), {
             "fields": (
                 "date_of_birth",
                 "sex",
                 "activity_level",
-                "unit_preference",
                 "conditions",
             )
         }),
-        ("Permissions", {
+        (_("Display preferences"), {
+            "fields": (
+                "unit_preference",
+                "show_high_gi_warnings",
+            )
+        }),
+        (_("Permissions"), {
             "fields": (
                 "is_active",
                 "is_staff",
@@ -26,7 +32,7 @@ class HealthUserAdmin(UserAdmin):
                 "user_permissions",
             )
         }),
-        ("Important dates", {"fields": ("last_login", "date_joined")}),
+        (_("Important dates"), {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         (None, {"fields": ("email",)}),
@@ -40,4 +46,3 @@ class HealthUserAdmin(UserAdmin):
 class ConditionAdmin(admin.ModelAdmin):
     list_display = ("name",)
     search_fields = ("name",)
-

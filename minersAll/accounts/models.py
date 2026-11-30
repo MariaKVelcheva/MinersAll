@@ -1,15 +1,19 @@
 from datetime import date
+from decimal import Decimal
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class Condition(models.Model):
-    name = models.CharField(max_length=100, unique=True)
-    description = models.TextField(blank=True)
+    name = models.CharField(_("name"), max_length=100, unique=True)
+    description = models.TextField(_("description"), blank=True)
 
     class Meta:
         ordering = ["name"]
+        verbose_name = _("condition")
+        verbose_name_plural = _("conditions")
 
     def __str__(self):
         return self.name
@@ -18,47 +22,79 @@ class Condition(models.Model):
 class HealthUser(AbstractUser):
 
     class Sex(models.TextChoices):
-        FEMALE = "F", "Female"
-        MALE = "M", "Male"
+        FEMALE = "F", _("Female")
+        MALE = "M", _("Male")
 
     class ActivityLevel(models.TextChoices):
-        SEDENTARY = "sedentary", "Sedentary"
-        LIGHT = "light", "Lightly active"
-        MODERATE = "moderate", "Moderately active"
-        ACTIVE = "active", "Active"
-        VERY_ACTIVE = "very_active", "Very active"
+        SEDENTARY = "sedentary", _("Sedentary:"
+                                   " mostly sitting (desk job, driving, studying)."
+                                   " Little walking, no regular exercise.")
+        MODERATE = "moderate", _("Moderately active:"
+                                 " about 30–60 minutes of moderate activity a day"
+                                 " (brisk walking, cycling, active housework),"
+                                 " or a job where you stand most of the day.")
+        ACTIVE = "active", _("Active:"
+                             "about 1–2 hours of moderate activity a day, or a physically demanding job"
+                             " (e.g. waiter, nurse), or sport several times a week.")
+        VERY_ACTIVE = "very_active", _("Very active:"
+                                       " More than 2 hours of activity a day, heavy physical work (e.g. construction), "
+                                       "or intense daily training.")
+
+    PAL_VALUES = {
+        ActivityLevel.SEDENTARY: Decimal("1.4"),
+        ActivityLevel.MODERATE: Decimal("1.6"),
+        ActivityLevel.ACTIVE: Decimal("1.8"),
+        ActivityLevel.VERY_ACTIVE: Decimal("2.0"),
+    }
 
     class UnitPreference(models.TextChoices):
-        METRIC = "metric", "Metric (g, kg, ml)"
-        IMPERIAL = "imperial", "Imperial (oz, lb, fl oz)"
+        METRIC = "metric", _("Metric (g, kg, ml)")
+        IMPERIAL = "imperial", _("Imperial (oz, lb, fl oz)")
 
     first_name = None
     last_name = None
 
-    email = models.EmailField(unique=True)
+    email = models.EmailField(_("email address"), unique=True)
 
-    date_of_birth = models.DateField(null=True, blank=True)
+    date_of_birth = models.DateField(_("date of birth"), null=True, blank=True)
+
     sex = models.CharField(
-        "biological sex",
+        _("biological sex"),
         max_length=1,
         choices=Sex.choices,
         blank=True,
-        help_text="Official nutrient reference values differ by biological sex.",
+        help_text=_("Official nutrient reference values differ by biological sex."),
     )
+
     activity_level = models.CharField(
+        _("activity level"),
         max_length=20,
         choices=ActivityLevel.choices,
         blank=True,
+        help_text=_("If you're unsure between two levels, choose the lower one."),
     )
+
     unit_preference = models.CharField(
+        _("unit preference"),
         max_length=10,
         choices=UnitPreference.choices,
         default=UnitPreference.METRIC,
     )
+
     conditions = models.ManyToManyField(
         Condition,
+        verbose_name=_("conditions"),
         blank=True,
         related_name="users",
+    )
+
+    show_high_gi_warnings = models.BooleanField(
+        _("show warnings for high glycemic index foods"),
+        default=False,
+        help_text=_(
+            "Useful if you have diabetes or prediabetes, "
+            "or want to limit blood sugar spikes."
+        ),
     )
 
     def __str__(self):
@@ -82,6 +118,14 @@ class HealthUser(AbstractUser):
         return today.year - self.date_of_birth.year - (0 if had_birthday else 1)
 
     @property
+    def physical_activity_level(self):
+        return self.PAL_VALUES.get(self.activity_level)
+
+    @property
     def has_complete_profile(self):
         return bool(self.date_of_birth and self.sex and self.activity_level)
+
+    @property
+    def wants_high_gi_warnings(self):
+        return self.conditions.filter(warns_high_glycemic_index=True).exists()
 
