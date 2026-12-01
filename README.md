@@ -35,6 +35,7 @@ Miner's All aims to make micronutrients the main focus rather than an extra, and
 - **Food logging:** record meals and portions by date
 - **Nutrient dashboard:** daily and weekly progress for vitamins, minerals, water and more, with clear deficiency and excess indicators
 - **High-GI warnings:** for users who turn them on
+- **Progress levels:** a rank based on real population statistics (e.g. "you log more consistently than 96% of people"), rewarding regular tracking and staying within healthy ranges, never eating less
 - **Food suggestions:** foods that help cover what is missing
 - **Shopping list:** built from suggested foods
 - **Multiple languages**
@@ -117,6 +118,7 @@ The app will be available at `http://127.0.0.1:8000/`. Conditions (e.g. Pregnant
 - [ ] Food data integration (USDA FoodData Central, Open Food Facts)
 - [ ] `FoodLog` model and logging interface
 - [ ] Daily and weekly nutrient dashboard
+- [ ] Science-based progress levels: users rise from "top 100%" towards "top 0.0001%" based on consistent tracking, with every level tied to a sourced population statistic
 - [ ] Food suggestions for deficiencies
 - [ ] Shopping list
 - [ ] Translations
@@ -128,4 +130,4 @@ Miner's All is a personal learning project. It is not medical advice and does no
 
 ## Author
 
-**Maria Velcheva** — [GitHub](https://github.com/MariaKVelcheva)
+**Maria Velcheva**
