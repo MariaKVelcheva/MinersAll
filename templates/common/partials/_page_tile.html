@@ -1,0 +1,15 @@
+{% comment %}
+The element tile that names each page.
+Usage (translate the words first, then pass them in):
+{% translate "Log in" as page_name %}
+{% translate "Lithium" as element_name %}
+{% include "common/_page_tile.html" with number=3 symbol="Li" name=page_name element=element_name %}
+{% endcomment %}
+<div class="page-tile" aria-hidden="true">
+    <div class="tile" style="--fill: 0%">
+        <span class="tile__number">{{ number }}</span>
+        <span class="tile__symbol">{{ symbol }}</span>
+        <span class="tile__name">{{ name }}</span>
+    </div>
+    <span class="page-tile__caption">{{ symbol }} · {{ element }}</span>
+</div>

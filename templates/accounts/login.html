@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Log in" %}{% endblock %}
+
+{% block content %}
+    <div class="auth">
+        {% translate "Log in" as page_name %}
+        {% translate "Lithium" as element_name %}
+        {% include "common/_page_tile.html" with number=3 symbol="Li" name=page_name element=element_name %}
+
+        <h1 class="page-title">{% translate "Log in" %}</h1>
+        <p class="page-intro">{% translate "Welcome back to the lab." %}</p>
+
+        <form class="form" method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                {% include "common/_field.html" with field=field %}
+            {% endfor %}
+
+            <input type="hidden" name="next" value="{{ next }}">
+            <button class="button button--full" type="submit">{% translate "Log in" %}</button>
+        </form>
+
+        <p class="auth__switch">
+            {% translate "New here?" %} <a href="{% url 'signup' %}">{% translate "Create an account" %}</a>
+            {% translate "New here?" %} <a href="{% url 'signup' %}">{% translate "Create an account" %}</a>
+        </p>
+    </div>
+{% endblock %}

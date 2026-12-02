@@ -9,7 +9,7 @@ from minersAll.accounts.forms import SignUpForm, OnboardingForm
 class SignUpView(CreateView):
     form_class = SignUpForm
     template_name = "accounts/signup.html"
-    success_url = reverse_lazy("accounts:onboarding")
+    success_url = reverse_lazy("onboarding")
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -20,7 +20,7 @@ class SignUpView(CreateView):
 class OnboardingView(LoginRequiredMixin, UpdateView):
     form_class = OnboardingForm
     template_name = "accounts/onboarding.html"
-    success_url = reverse_lazy("core:home")
+    success_url = reverse_lazy("home")
 
     def get_object(self, queryset=None):
         return self.request.user

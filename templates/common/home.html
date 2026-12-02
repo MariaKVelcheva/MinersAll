@@ -1,0 +1,74 @@
+{% extends "common/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Home" %}{% endblock %}
+
+{% block content %}
+    {% translate "Home" as page_name %}
+    {% translate "Holmium" as element_name %}
+    {% include "common/partials/_page_tile.html" with number=67 symbol="Ho" name=page_name element=element_name %}
+
+    <section class="hero">
+        <div>
+            {% if user.is_authenticated %}
+                <h1 class="hero__title">{% blocktranslate with name=user.username %}Welcome back, {{ name }}.{% endblocktranslate %}</h1>
+                {% if user.has_complete_profile %}
+                    <p class="hero__text">{% translate "Your profile is complete. Food logging is coming next." %}</p>
+                {% else %}
+                    <p class="hero__text">{% translate "Finish your profile so Miner’s All can match your needs to the official reference values." %}</p>
+                    <div class="hero__actions">
+                        <a class="button" href="{% url 'onboarding' %}">{% translate "Complete your profile" %}</a>
+                    </div>
+                {% endif %}
+            {% else %}
+                <h1 class="hero__title">{% translate "Every element of your diet, accounted for." %}</h1>
+                <p class="hero__text">{% translate "Miner’s All tracks the vitamins and minerals most apps hide behind a paywall, shows where you fall short or go over, and explains the science behind every number." %}</p>
+                <div class="hero__actions">
+                    <a class="button" href="{% url 'signup' %}">{% translate "Create an account" %}</a>
+                    <a class="button button--ghost" href="{% url 'login' %}">{% translate "Log in" %}</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div>
+            <h2>{% translate "A sample day" %}</h2>
+            <div class="element-row">
+                <div class="tile" style="--fill: 70%">
+                    <span class="tile__number">26</span>
+                    <span class="tile__symbol">Fe</span>
+                    <span class="tile__value">70%</span>
+                </div>
+                <div class="tile" style="--fill: 100%">
+                    <span class="tile__number">20</span>
+                    <span class="tile__symbol">Ca</span>
+                    <span class="tile__value">104%</span>
+                </div>
+                <div class="tile" style="--fill: 35%">
+                    <span class="tile__number">12</span>
+                    <span class="tile__symbol">Mg</span>
+                    <span class="tile__value">35%</span>
+                </div>
+                <div class="tile tile--over">
+                    <span class="tile__number">11</span>
+                    <span class="tile__symbol">Na</span>
+                    <span class="tile__value">{% translate "over" %}</span>
+                </div>
+                <div class="tile tile--empty">
+                    <span class="tile__number">30</span>
+                    <span class="tile__symbol">Zn</span>
+                    <span class="tile__value">0%</span>
+                </div>
+            </div>
+            <div class="legend">
+                <span class="legend__item legend__item--on">{% translate "Toward your target" %}</span>
+                <span class="legend__item legend__item--over">{% translate "Over the upper limit" %}</span>
+                <span class="legend__item legend__item--empty">{% translate "Nothing logged" %}</span>
+            </div>
+        </div>
+
+        <aside class="specimen-note">
+            <p class="specimen-note__tag">{% translate "Specimen note · Fe" %}</p>
+            <p class="specimen-note__text">{% translate "Iron from plants is absorbed less well than iron from meat, but vitamin C in the same meal helps." %}</p>
+        </aside>
+    </section>
+{% endblock %}
