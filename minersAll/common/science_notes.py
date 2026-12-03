@@ -33,14 +33,16 @@ SCIENCE_NOTES = {
         "url": "https://www.efsa.europa.eu/en/press/news/130110",
     },
     "conditions": {
-        "question": _("Why pregnancy and breastfeeding?"),
+        "question": _("Why ask about life stages?"),
         "text": _(
-            "Some needs rise during these life stages. For iodine, for "
-            "example, EFSA sets an adequate intake of 150 µg a day for "
-            "adults and 200 µg a day during pregnancy and breastfeeding."
+            "Some needs change with life stage. Iron is a clear example: "
+            "EFSA sets 16 mg a day for women before menopause, to cover "
+            "menstrual losses, and the same 11 mg as men after menopause. "
+            "During pregnancy and breastfeeding, iron stays at the "
+            "premenopausal level, but other needs rise."
         ),
-        "source": _("EFSA, Dietary Reference Values for iodine"),
-        "url": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2014.3660",
+        "source": _("EFSA, Dietary Reference Values for iron"),
+        "url": "https://www.efsa.europa.eu/en/efsajournal/pub/4254",
     },
     "show_high_gi_warnings": {
         "question": _("What counts as high GI?"),
@@ -52,3 +54,4 @@ SCIENCE_NOTES = {
         "url": "https://glycemicindex.com/about-gi",
     },
 }
+

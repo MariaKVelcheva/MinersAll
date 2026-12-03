@@ -44,5 +44,6 @@ class HealthUserAdmin(UserAdmin):
 
 @admin.register(Condition)
 class ConditionAdmin(admin.ModelAdmin):
-    list_display = ("name",)
-    search_fields = ("name",)
+    list_display = ("name", "code", "sex")
+    search_fields = ("name", "code")
+

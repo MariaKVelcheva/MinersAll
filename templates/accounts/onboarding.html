@@ -60,7 +60,7 @@
         <section class="form-group">
             <h2 class="form-group__title"><span class="form-group__number">03</span>{% translate "Life stage" %}</h2>
 
-            <fieldset class="field field__set">
+            <fieldset class="field field__set{% if form.conditions.errors %} field--error{% endif %}">
                 <legend class="field__label">{% translate "Does any of these apply to you right now?" %}</legend>
                 <div class="choice-grid">
                     {% for checkbox in form.conditions %}
@@ -69,6 +69,7 @@
                         <p class="field__help">{% translate "No life stages to choose from yet." %}</p>
                     {% endfor %}
                 </div>
+                {% for error in form.conditions.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
                 <p class="field__help">{% translate "Leave everything unticked if none applies." %}</p>
                 {% include "common/partials/_science_note.html" with note=notes.conditions %}
             </fieldset>
@@ -101,3 +102,4 @@
         </div>
     </form>
 {% endblock %}
+

@@ -6,9 +6,31 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 
+class Sex(models.TextChoices):
+    FEMALE = "F", _("Female")
+    MALE = "M", _("Male")
+
+
 class Condition(models.Model):
+    PREGNANT = "pregnant"
+    BREASTFEEDING = "breastfeeding"
+    POSTMENOPAUSAL = "postmenopausal"
+
+    code = models.SlugField(
+        _("code"),
+        max_length=30,
+        unique=True,
+        help_text=_("Fixed identifier used by the code and seed data. Never change it."),
+    )
     name = models.CharField(_("name"), max_length=100, unique=True)
     description = models.TextField(_("description"), blank=True)
+    sex = models.CharField(
+        _("applies to"),
+        max_length=1,
+        choices=Sex.choices,
+        blank=True,
+        help_text=_("Leave empty if the condition can apply to anyone."),
+    )
 
     class Meta:
         ordering = ["name"]
@@ -20,10 +42,6 @@ class Condition(models.Model):
 
 
 class HealthUser(AbstractUser):
-
-    class Sex(models.TextChoices):
-        FEMALE = "F", _("Female")
-        MALE = "M", _("Male")
 
     class ActivityLevel(models.TextChoices):
         SEDENTARY = "sedentary", _("Sedentary:"
@@ -124,3 +142,4 @@ class HealthUser(AbstractUser):
     @property
     def has_complete_profile(self):
         return bool(self.date_of_birth and self.sex and self.activity_level)
+
