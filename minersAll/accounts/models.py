@@ -33,7 +33,7 @@ class HealthUser(AbstractUser):
                                  " about 30–60 minutes of moderate activity a day"
                                  " (brisk walking, cycling, active housework),"
                                  " or a job where you stand most of the day.")
-        ACTIVE = "active", _("Active:"
+        ACTIVE = "active", _("Active: "
                              "about 1–2 hours of moderate activity a day, or a physically demanding job"
                              " (e.g. waiter, nurse), or sport several times a week.")
         VERY_ACTIVE = "very_active", _("Very active:"

@@ -1,0 +1,20 @@
+{% load i18n %}
+{% comment %}
+A science gem: closed by default, opens on click or tap. No JavaScript.
+Usage: {% include "common/_science_note.html" with note=notes.sex %}
+{% endcomment %}
+{% if note %}
+    <details class="gem">
+        <summary class="gem__summary">
+            <span class="gem__icon" aria-hidden="true">◆</span>
+            {{ note.question }}
+        </summary>
+        <div class="gem__body">
+            <p class="gem__text">{{ note.text }}</p>
+            <p class="gem__source">
+                {% translate "Source:" %}
+                <a href="{{ note.url }}" target="_blank" rel="noopener">{{ note.source }}</a>
+            </p>
+        </div>
+    </details>
+{% endif %}

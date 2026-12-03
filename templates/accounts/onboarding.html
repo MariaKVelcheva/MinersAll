@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "common/base.html" %}
 {% load i18n %}
 
 {% block title %}{% translate "Your profile" %}{% endblock %}
@@ -6,7 +6,7 @@
 {% block content %}
     {% translate "Profile" as page_name %}
     {% translate "Praseodymium" as element_name %}
-    {% include "common/_page_tile.html" with number=59 symbol="Pr" name=page_name element=element_name %}
+    {% include "common/partials/_page_tile.html" with number=59 symbol="Pr" name=page_name element=element_name %}
 
     <h1 class="page-title">{% translate "Your profile" %}</h1>
     <p class="page-intro">{% translate "Official nutrient tables are split by age, sex and life stage. These answers choose the right row for you." %}</p>
@@ -19,11 +19,13 @@
             </div>
         {% endif %}
 
-        {# 01 — About you #}
         <section class="form-group">
             <h2 class="form-group__title"><span class="form-group__number">01</span>{% translate "About you" %}</h2>
 
-            {% include "common/_field.html" with field=form.date_of_birth %}
+            <div class="field-block">
+                {% include "common/partials/_field.html" with field=form.date_of_birth %}
+                {% include "common/partials/_science_note.html" with note=notes.date_of_birth %}
+            </div>
 
             <fieldset class="field field__set{% if form.sex.errors %} field--error{% endif %}">
                 <legend class="field__label">{{ form.sex.label }}</legend>
@@ -34,6 +36,7 @@
                 </div>
                 {% for error in form.sex.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
                 <p class="field__help">{{ form.sex.help_text }}</p>
+                {% include "common/partials/_science_note.html" with note=notes.sex %}
             </fieldset>
         </section>
 
@@ -50,10 +53,10 @@
                 </div>
                 {% for error in form.activity_level.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
                 <p class="field__help">{{ form.activity_level.help_text }}</p>
+                {% include "common/_science_note.html" with note=notes.activity_level %}
             </fieldset>
         </section>
 
-        {# 03 — Life stage #}
         <section class="form-group">
             <h2 class="form-group__title"><span class="form-group__number">03</span>{% translate "Life stage" %}</h2>
 
@@ -67,10 +70,10 @@
                     {% endfor %}
                 </div>
                 <p class="field__help">{% translate "Leave everything unticked if none applies." %}</p>
+                {% include "common/partials/_science_note.html" with note=notes.conditions %}
             </fieldset>
         </section>
 
-        {# 04 — Display #}
         <section class="form-group">
             <h2 class="form-group__title"><span class="form-group__number">04</span>{% translate "Display" %}</h2>
 
@@ -90,6 +93,7 @@
                     <span class="field__help">{{ form.show_high_gi_warnings.help_text }}</span>
                 </span>
             </label>
+            {% include "common/partials/_science_note.html" with note=notes.show_high_gi_warnings %}
         </section>
 
         <div>
