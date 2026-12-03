@@ -124,8 +124,3 @@ class HealthUser(AbstractUser):
     @property
     def has_complete_profile(self):
         return bool(self.date_of_birth and self.sex and self.activity_level)
-
-    @property
-    def wants_high_gi_warnings(self):
-        return self.conditions.filter(warns_high_glycemic_index=True).exists()
-

@@ -53,7 +53,7 @@
                 </div>
                 {% for error in form.activity_level.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
                 <p class="field__help">{{ form.activity_level.help_text }}</p>
-                {% include "common/_science_note.html" with note=notes.activity_level %}
+                {% include "common/partials/_science_note.html" with note=notes.activity_level %}
             </fieldset>
         </section>
 
