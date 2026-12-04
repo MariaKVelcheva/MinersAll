@@ -21,6 +21,7 @@ MY_APPS = [
     "minersAll.accounts",
     "minersAll.common",
     "minersAll.nutrients",
+    "minersAll.foods",
 
 ]
 

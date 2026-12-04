@@ -2,7 +2,7 @@ from datetime import date
 
 from django.core.exceptions import FieldDoesNotExist
 from django.test import SimpleTestCase, TestCase
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 
 from minersAll.accounts.models import HealthUser
 
@@ -11,7 +11,7 @@ from minersAll.common.science_notes import SCIENCE_NOTES
 
 class HomeViewTests(TestCase):
 
-    url = reverse("home")
+    url = reverse_lazy("home")
 
     def test_visitor_is_invited_to_sign_up(self):
         response = self.client.get(self.url)

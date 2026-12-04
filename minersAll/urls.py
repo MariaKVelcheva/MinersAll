@@ -5,5 +5,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("", include("minersAll.common.urls")),
     path("account/", include("minersAll.accounts.urls")),
-
+    path("nutrients/", include("minersAll.nutrients.urls")),
+    path("foods/", include("minersAll.foods.urls")),
 ]
