@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from minersAll.accounts.models import HealthUser
 
-from .science_notes import SCIENCE_NOTES
+from minersAll.common.science_notes import SCIENCE_NOTES
 
 
 class HomeViewTests(TestCase):
