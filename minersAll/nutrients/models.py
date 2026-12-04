@@ -162,6 +162,10 @@ class NutrientRequirement(PopulationGroup):
 
 class UpperLimit(PopulationGroup):
 
+    class LimitType(models.TextChoices):
+        UL = "ul", _("Tolerable upper intake level")
+        SAFE = "safe", _("Safe level of intake")
+
     class AppliesTo(models.TextChoices):
         ALL = "all", _("All sources")
         ADDED = "added", _("Supplements and fortified foods only")
@@ -180,6 +184,12 @@ class UpperLimit(PopulationGroup):
         null=True,
         blank=True,
         related_name="upper_limits",
+    )
+    limit_type = models.CharField(
+        _("limit type"),
+        max_length=4,
+        choices=LimitType.choices,
+        default=LimitType.UL,
     )
     amount = models.DecimalField(_("amount"), max_digits=8, decimal_places=3)
     applies_to = models.CharField(
