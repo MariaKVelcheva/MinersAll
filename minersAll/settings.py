@@ -20,6 +20,8 @@ ALLOWED_HOSTS = [
 MY_APPS = [
     "minersAll.accounts",
     "minersAll.common",
+    "minersAll.nutrients",
+
 ]
 
 INSTALLED_APPS = [

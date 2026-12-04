@@ -1,0 +1,222 @@
+from decimal import Decimal
+
+from django.db import models
+from django.db.models import F, Q
+from django.utils.translation import gettext_lazy as _
+
+from minersAll.accounts.models import Sex
+from minersAll.nutrients.querysets import (PopulationQuerySet, ConditionalQuerySet,
+                                           RequirementQuerySet, UpperLimitQuerySet, EnergyQuerySet)
+
+
+class Source(models.Model):
+    title = models.CharField(_("title"), max_length=255)
+    year = models.PositiveSmallIntegerField(_("year"))
+    url = models.URLField(_("URL"))
+
+    class Meta:
+        ordering = ["title"]
+        verbose_name = _("source")
+        verbose_name_plural = _("sources")
+
+    def __str__(self):
+        return f"{self.title} ({self.year})"
+
+
+class Nutrient(models.Model):
+
+    class Kind(models.TextChoices):
+        MINERAL = "mineral", _("Mineral")
+        VITAMIN = "vitamin", _("Vitamin")
+
+    class Unit(models.TextChoices):
+        MG = "mg", _("mg")
+        UG = "ug", _("µg")
+        MG_NE = "mg_ne", _("mg NE (niacin equivalents)")
+        UG_RE = "ug_re", _("µg RE (retinol equivalents)")
+        UG_DFE = "ug_dfe", _("µg DFE (dietary folate equivalents)")
+
+    code = models.SlugField(
+        _("code"),
+        max_length=30,
+        unique=True,
+        help_text=_("Fixed identifier used by the code and seed data. Never change it."),
+    )
+    name = models.CharField(_("name"), max_length=100, unique=True)
+    symbol = models.CharField(
+        _("symbol"),
+        max_length=4,
+        help_text=_("Shown on the element tile, e.g. Fe or B1."),
+    )
+    kind = models.CharField(_("kind"), max_length=10, choices=Kind.choices)
+    unit = models.CharField(_("unit"), max_length=10, choices=Unit.choices)
+    atomic_number = models.PositiveSmallIntegerField(
+        _("atomic number"),
+        null=True,
+        blank=True,
+        unique=True,
+        help_text=_("Minerals only."),
+    )
+    display_order = models.PositiveSmallIntegerField(_("display order"), default=0)
+
+    class Meta:
+        ordering = ["kind", "display_order", "name"]
+        verbose_name = _("nutrient")
+        verbose_name_plural = _("nutrients")
+
+    def __str__(self):
+        return self.name
+
+
+class PopulationGroup(models.Model):
+    sex = models.CharField(
+        _("sex"),
+        max_length=1,
+        choices=Sex.choices,
+        blank=True,
+        help_text=_("Leave empty if the value applies to both sexes."),
+    )
+    age_min = models.PositiveSmallIntegerField(_("minimum age"))
+    age_max = models.PositiveSmallIntegerField(
+        _("maximum age"),
+        null=True,
+        blank=True,
+        help_text=_("Inclusive. Leave empty for “and older”."),
+    )
+    source = models.ForeignKey(
+        Source,
+        verbose_name=_("source"),
+        on_delete=models.PROTECT,
+        related_name="%(class)s_rows",
+    )
+
+    objects = PopulationQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(age_max__isnull=True) | Q(age_max__gte=F("age_min")),
+                name="%(app_label)s_%(class)s_age_range_valid",
+            ),
+        ]
+
+    @property
+    def age_range(self):
+        if self.age_max is None:
+            return f"{self.age_min}+"
+        return f"{self.age_min}–{self.age_max}"
+
+
+class NutrientRequirement(PopulationGroup):
+
+    class ValueType(models.TextChoices):
+        PRI = "pri", _("Population reference intake")
+        AI = "ai", _("Adequate intake")
+
+    class Basis(models.TextChoices):
+        PER_DAY = "per_day", _("Per day")
+        PER_MJ = "per_mj", _("Per MJ of energy")
+
+    nutrient = models.ForeignKey(
+        Nutrient,
+        verbose_name=_("nutrient"),
+        on_delete=models.CASCADE,
+        related_name="requirements",
+    )
+    condition = models.ForeignKey(
+        "accounts.Condition",
+        verbose_name=_("condition"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="nutrient_requirements",
+    )
+    value_type = models.CharField(_("value type"), max_length=3, choices=ValueType.choices)
+    basis = models.CharField(
+        _("basis"),
+        max_length=10,
+        choices=Basis.choices,
+        default=Basis.PER_DAY,
+    )
+    amount = models.DecimalField(_("amount"), max_digits=8, decimal_places=3)
+
+    objects = RequirementQuerySet.as_manager()
+
+    class Meta(PopulationGroup.Meta):
+        ordering = ["nutrient", "age_min", "sex"]
+        verbose_name = _("nutrient requirement")
+        verbose_name_plural = _("nutrient requirements")
+
+    def __str__(self):
+        return f"{self.nutrient} {self.sex or '*'} {self.age_range}: {self.amount}"
+
+    def daily_amount(self, user):
+        if self.basis == self.Basis.PER_DAY:
+            return self.amount
+        energy = EnergyRequirement.objects.mj_for_user(user)
+        if energy is None:
+            return None
+        return (self.amount * energy).quantize(Decimal("0.01"))
+
+
+class UpperLimit(PopulationGroup):
+
+    class AppliesTo(models.TextChoices):
+        ALL = "all", _("All sources")
+        ADDED = "added", _("Supplements and fortified foods only")
+        FORM = "form", _("One specific form only")
+
+    nutrient = models.ForeignKey(
+        Nutrient,
+        verbose_name=_("nutrient"),
+        on_delete=models.CASCADE,
+        related_name="upper_limits",
+    )
+    condition = models.ForeignKey(
+        "accounts.Condition",
+        verbose_name=_("condition"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="upper_limits",
+    )
+    amount = models.DecimalField(_("amount"), max_digits=8, decimal_places=3)
+    applies_to = models.CharField(
+        _("applies to"),
+        max_length=10,
+        choices=AppliesTo.choices,
+        default=AppliesTo.ALL,
+    )
+    form_note = models.CharField(
+        _("form"),
+        max_length=100,
+        blank=True,
+        help_text=_("Which form the limit covers, e.g. preformed retinol or folic acid."),
+    )
+
+    objects = UpperLimitQuerySet.as_manager()
+
+    class Meta(PopulationGroup.Meta):
+        ordering = ["nutrient", "age_min", "sex"]
+        verbose_name = _("upper limit")
+        verbose_name_plural = _("upper limits")
+
+    def __str__(self):
+        return f"UL {self.nutrient} {self.sex or '*'} {self.age_range}: {self.amount}"
+
+
+class EnergyRequirement(PopulationGroup):
+    pal = models.DecimalField(_("PAL"), max_digits=2, decimal_places=1)
+    mj_per_day = models.DecimalField(_("MJ per day"), max_digits=5, decimal_places=2)
+
+    objects = EnergyQuerySet.as_manager()
+
+    class Meta(PopulationGroup.Meta):
+        ordering = ["sex", "age_min", "pal"]
+        verbose_name = _("energy requirement")
+        verbose_name_plural = _("energy requirements")
+
+    def __str__(self):
+        return f"{self.sex or '*'} {self.age_range}, PAL {self.pal}: {self.mj_per_day} MJ"
+
