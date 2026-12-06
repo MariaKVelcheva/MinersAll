@@ -1,0 +1,141 @@
+from pathlib import Path
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from openpyxl import load_workbook
+
+from minersAll.foods.ciqual import CiqualValueError, clean_text, is_empty_group, parse_value
+from minersAll.foods.models import Food, FoodGroup, FoodNutrient
+from minersAll.nutrients.models import Nutrient
+
+SHEET = "food composition"
+
+GROUP_LEVELS = (
+    ("alim_grp_code", "alim_grp_nom_eng"),
+    ("alim_ssgrp_code", "alim_ssgrp_nom_eng"),
+    ("alim_ssssgrp_code", "alim_ssssgrp_nom_eng"),
+)
+
+NUTRIENT_COLUMNS = {
+    "calcium": ("Calcium (mg 100g)", Nutrient.Unit.MG),
+    "iron": ("Iron (mg 100g)", Nutrient.Unit.MG),
+    "thiamin": ("Vitamin B1 or Thiamin (mg 100g)", Nutrient.Unit.MG),
+}
+
+
+class Command(BaseCommand):
+    help = "Import foods and their nutrient values from the CIQUAL Excel table (English version)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("path", type=Path, help="Path to the CIQUAL .xlsx file")
+
+    def handle(self, *args, path, **options):
+        if not path.exists():
+            raise CommandError(f"File not found: {path}")
+
+        rows = self.read_rows(path)
+        nutrients = self.matching_nutrients()
+
+        with transaction.atomic():
+            groups = self.import_groups(rows)
+            foods = self.import_foods(rows, groups)
+            values = self.import_values(rows, foods, nutrients)
+
+        self.stdout.write(self.style.SUCCESS(
+            f"Imported {len(groups)} groups, {len(foods)} foods and {values} nutrient values "
+            f"for: {', '.join(sorted(nutrients))}."
+        ))
+
+    def read_rows(self, path):
+        workbook = load_workbook(path, read_only=True)
+        if SHEET not in workbook.sheetnames:
+            raise CommandError(f"Sheet '{SHEET}' not found. Is this the CIQUAL table?")
+
+        lines = workbook[SHEET].iter_rows(values_only=True)
+        header = [clean_text(cell) for cell in next(lines)]
+
+        expected = {"alim_code", "alim_nom_eng"} | {code for code, _ in GROUP_LEVELS}
+        expected |= {name for _, name in GROUP_LEVELS}
+        expected |= {column for column, _ in NUTRIENT_COLUMNS.values()}
+        missing = expected - set(header)
+        if missing:
+            raise CommandError(f"Columns not found in the file: {', '.join(sorted(missing))}")
+
+        return [dict(zip(header, line)) for line in lines]
+
+    def matching_nutrients(self):
+        nutrients = {}
+        for nutrient in Nutrient.objects.filter(code__in=NUTRIENT_COLUMNS):
+            column, unit = NUTRIENT_COLUMNS[nutrient.code]
+            if nutrient.unit != unit:
+                raise CommandError(
+                    f"{nutrient} is stored in {nutrient.unit}, but CIQUAL gives it in {unit}."
+                )
+            nutrients[nutrient.code] = (nutrient, column)
+        if not nutrients:
+            raise CommandError("No matching nutrients in the database. Run the migrations first.")
+        return nutrients
+
+    def import_groups(self, rows):
+        groups = {}
+        for row in rows:
+            parent = None
+            for code_column, name_column in GROUP_LEVELS:
+                code = clean_text(row[code_column])
+                name = clean_text(row[name_column])
+                if is_empty_group(code, name):
+                    break
+                if code not in groups:
+                    groups[code], _ = FoodGroup.objects.update_or_create(
+                        code=code,
+                        defaults={"name_en": name, "parent": parent},
+                    )
+                parent = groups[code]
+        return groups
+
+    def import_foods(self, rows, groups):
+        foods = {}
+        for row in rows:
+            code = int(clean_text(row["alim_code"]))
+            foods[code], _ = Food.objects.update_or_create(
+                ciqual_code=code,
+                defaults={
+                    "name_en": clean_text(row["alim_nom_eng"]),
+                    "group": self.most_specific_group(row, groups),
+                },
+            )
+        return foods
+
+    def most_specific_group(self, row, groups):
+        group = None
+        for code_column, _ in GROUP_LEVELS:
+            group = groups.get(clean_text(row[code_column]), group)
+        return group
+
+    def import_values(self, rows, foods, nutrients):
+        FoodNutrient.objects.filter(
+            food__in=foods.values(),
+            nutrient__in=[nutrient for nutrient, _ in nutrients.values()],
+        ).delete()
+
+        values = []
+        for row in rows:
+            food = foods[int(clean_text(row["alim_code"]))]
+            for nutrient, column in nutrients.values():
+                try:
+                    parsed = parse_value(row[column])
+                except CiqualValueError as error:
+                    raise CommandError(f"Food {row['alim_code']}, {column}: {error}") from None
+                if parsed is None:
+                    continue
+                amount, qualifier = parsed
+                values.append(FoodNutrient(
+                    food=food,
+                    nutrient=nutrient,
+                    amount_per_100g=amount,
+                    qualifier=qualifier,
+                ))
+
+        FoodNutrient.objects.bulk_create(values, batch_size=1000)
+        return len(values)
+
