@@ -48,11 +48,14 @@ class Command(BaseCommand):
 
     def read_rows(self, path):
         workbook = load_workbook(path, read_only=True)
-        if SHEET not in workbook.sheetnames:
-            raise CommandError(f"Sheet '{SHEET}' not found. Is this the CIQUAL table?")
+        try:
+            if SHEET not in workbook.sheetnames:
+                raise CommandError(f"Sheet '{SHEET}' not found. Is this the CIQUAL table?")
+            lines = list(workbook[SHEET].iter_rows(values_only=True))
+        finally:
+            workbook.close()
 
-        lines = workbook[SHEET].iter_rows(values_only=True)
-        header = [clean_text(cell) for cell in next(lines)]
+        header = [clean_text(cell) for cell in lines[0]]
 
         expected = {"alim_code", "alim_nom_eng"} | {code for code, _ in GROUP_LEVELS}
         expected |= {name for _, name in GROUP_LEVELS}
@@ -61,7 +64,7 @@ class Command(BaseCommand):
         if missing:
             raise CommandError(f"Columns not found in the file: {', '.join(sorted(missing))}")
 
-        return [dict(zip(header, line)) for line in lines]
+        return [dict(zip(header, line)) for line in lines[1:]]
 
     def matching_nutrients(self):
         nutrients = {}

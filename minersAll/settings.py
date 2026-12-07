@@ -22,6 +22,7 @@ MY_APPS = [
     "minersAll.common",
     "minersAll.nutrients",
     "minersAll.foods",
+    "minersAll.journal",
 
 ]
 
