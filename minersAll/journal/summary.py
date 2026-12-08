@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from minersAll.foods.models import FoodNutrient
 from minersAll.journal.models import FoodLog
-from minersAll.nutrients.models import Nutrient, NutrientRequirement, UpperLimit
+from minersAll.nutrients.models import EnergyRequirement, Nutrient, NutrientRequirement, UpperLimit
 
 HUNDRED = Decimal("100")
 
@@ -60,6 +60,9 @@ def daily_summary(user, day):
         (value.food_id, value.nutrient_id): value
         for value in FoodNutrient.objects.filter(food_id__in={log.food_id for log in logs})
     }
+    requirements = NutrientRequirement.objects.by_nutrient_for_user(user)
+    limits = UpperLimit.objects.by_nutrient_for_user(user)
+    mj_per_day = EnergyRequirement.objects.mj_for_user(user)
 
     totals = []
     for nutrient in Nutrient.objects.all():
@@ -76,12 +79,12 @@ def daily_summary(user, day):
             else:
                 amount += value.amount_per_100g * log.grams / HUNDRED
 
-        requirement = NutrientRequirement.objects.for_user(user, nutrient)
+        requirement = requirements.get(nutrient.id)
         totals.append(NutrientTotal(
             nutrient=nutrient,
             amount=amount,
-            target=requirement.daily_amount(user) if requirement else None,
-            limit=UpperLimit.objects.for_user(user, nutrient),
+            target=requirement.amount_for_energy(mj_per_day) if requirement else None,
+            limit=limits.get(nutrient.id),
             logged=bool(logs),
             below_detection=below_detection,
             missing_data=missing_data,

@@ -1,5 +1,5 @@
 from django.db import models
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 
 
 class PopulationQuerySet(models.QuerySet):
@@ -14,26 +14,54 @@ class PopulationQuerySet(models.QuerySet):
 
 
 class ConditionalQuerySet(PopulationQuerySet):
-    def best_match(self, user, prefer):
-        rows = self.for_age_and_sex(user.age, user.sex)
-        condition_row = (
-            rows.filter(condition__in=user.conditions.all())
-            .order_by(prefer)
-            .first()
+    def ranked_for(self, user, prefer):
+        """Every row that applies to the user, best first within each nutrient.
+
+        Order: condition rows before general rows (a condition row replaces the
+        general one), then by `prefer` ("-amount" = highest first, "amount" =
+        lowest first) to choose between two matching conditions.
+        """
+        return (
+            self.for_age_and_sex(user.age, user.sex)
+            .filter(Q(condition__isnull=True) | Q(condition__in=user.conditions.all()))
+            .annotate(
+                is_general=Case(
+                    When(condition__isnull=True, then=Value(1)),
+                    default=Value(0),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by("nutrient_id", "is_general", prefer)
         )
-        if condition_row:
-            return condition_row
-        return rows.filter(condition__isnull=True).order_by(prefer).first()
+
+    def best_match(self, user, prefer):
+        return self.ranked_for(user, prefer).first()
+
+    def best_by_nutrient(self, user, prefer):
+        best = {}
+        for row in self.ranked_for(user, prefer):
+            best.setdefault(row.nutrient_id, row)
+        return best
 
 
 class RequirementQuerySet(ConditionalQuerySet):
+    PREFER = "-amount"
+
     def for_user(self, user, nutrient):
-        return self.filter(nutrient=nutrient).best_match(user, prefer="-amount")
+        return self.filter(nutrient=nutrient).best_match(user, self.PREFER)
+
+    def by_nutrient_for_user(self, user):
+        return self.best_by_nutrient(user, self.PREFER)
 
 
 class UpperLimitQuerySet(ConditionalQuerySet):
+    PREFER = "amount"
+
     def for_user(self, user, nutrient):
-        return self.filter(nutrient=nutrient).best_match(user, prefer="amount")
+        return self.filter(nutrient=nutrient).best_match(user, self.PREFER)
+
+    def by_nutrient_for_user(self, user):
+        return self.best_by_nutrient(user, self.PREFER)
 
 
 class EnergyQuerySet(PopulationQuerySet):
@@ -44,3 +72,5 @@ class EnergyQuerySet(PopulationQuerySet):
             .first()
         )
         return row.mj_per_day if row else None
+
+    

@@ -18,17 +18,17 @@ HEADER = [
     "alim_grp_nom_eng", "alim_ssgrp_nom_eng", "alim_ssssgrp_nom_eng",
     "alim_code", "alim_nom_eng",
     "Calcium (mg\n100g)", "Iron (mg\n100g)", "Vitamin B1 or\nThiamin (mg\n100g)",
+    "Zinc (mg\n100g)",
 ]
 
 ROWS = [
     ["02", "0201", "020101", "fruits, vegetables,\nlegumes and nuts", "vegetables", "vegetables, raw",
-     "20009", "Carrot,\nraw", "36,2", "< 0,25", "0,05"],
+     "20009", "Carrot,\nraw", "36,2", "< 0,25", "0,05", "0,24"],
     ["02", "0204", "020405", "fruits, vegetables,\nlegumes and nuts", "fruits", "fruits from Martinique",
-     "13401", "Mammee, raw", "-", "traces", "-"],
+     "13401", "Mammee, raw", "-", "traces", "-", "-"],
     ["00", "0000", "000000", None, None, None,
-     "24999", "Dessert (average)", "67,6", "1,3", "0,045"],
+     "24999", "Dessert (average)", "67,6", "1,3", "0,045", "0,52"],
 ]
-
 
 def write_workbook(folder, rows=ROWS, header=HEADER):
     workbook = Workbook()
@@ -103,7 +103,7 @@ class ImportCommandTests(TestCase):
         self.run_import()
         self.assertEqual(Food.objects.count(), 3)
         self.assertEqual(FoodGroup.objects.count(), 5)
-        self.assertEqual(FoodNutrient.objects.count(), 7)
+        self.assertEqual(FoodNutrient.objects.count(), 9)
 
     def test_renamed_column_stops_the_import(self):
         header = [name.replace("Iron", "Fe") for name in HEADER]

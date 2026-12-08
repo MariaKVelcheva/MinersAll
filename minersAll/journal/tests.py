@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from minersAll.accounts.models import HealthUser
@@ -10,7 +11,7 @@ from minersAll.foods.models import Food, FoodNutrient
 from minersAll.journal.models import FoodLog
 from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
-from minersAll.nutrients.models import Nutrient
+from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement
 
 TODAY = date.today()
 
@@ -120,6 +121,24 @@ class DailySummaryTests(TestCase):
         total = self.total_for(self.thiamin, user=very_active_teen)
         self.assertIsNone(total.target)
         self.assertEqual(total.status, NutrientTotal.NO_TARGET)
+
+    def count_summary_queries(self):
+        with CaptureQueriesContext(connection) as queries:
+            daily_summary(self.user, TODAY)
+        return len(queries)
+
+    def test_query_count_does_not_grow_with_the_number_of_nutrients(self):
+        self.log(self.lentils, "100")
+        before = self.count_summary_queries()
+
+        extra = Nutrient.objects.create(code="testium", name="Testium", symbol="Ts", kind="mineral", unit="mg")
+        source = Source.objects.first()
+        NutrientRequirement.objects.create(
+            nutrient=extra, sex="F", age_min=18, value_type="pri", amount=Decimal("8"), source=source,
+        )
+        UpperLimit.objects.create(nutrient=extra, age_min=18, amount=Decimal("25"), source=source)
+
+        self.assertEqual(self.count_summary_queries(), before)
 
 
 class FoodLogModelTests(TestCase):

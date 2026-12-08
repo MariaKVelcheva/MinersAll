@@ -132,6 +132,41 @@ class LookupLogicTests(TestCase):
         requirement = self.requirement_for(user, self.joulium)
         self.assertIsNone(requirement.daily_amount(user))
 
+    def test_all_nutrients_at_once_agree_with_one_at_a_time(self):
+        users = [
+            make_user(sex="F"),
+            make_user(sex="M"),
+            make_user(age=17),
+            make_user(age=60, conditions=[Condition.POSTMENOPAUSAL]),
+            make_user(conditions=[Condition.PREGNANT, Condition.BREASTFEEDING]),
+        ]
+        for user in users:
+            requirements = NutrientRequirement.objects.by_nutrient_for_user(user)
+            limits = UpperLimit.objects.by_nutrient_for_user(user)
+            for nutrient in (self.testium, self.joulium):
+                with self.subTest(user=user.username, nutrient=nutrient.code):
+                    self.assertEqual(
+                        requirements.get(nutrient.id),
+                        NutrientRequirement.objects.for_user(user, nutrient),
+                    )
+                    self.assertEqual(
+                        limits.get(nutrient.id),
+                        UpperLimit.objects.for_user(user, nutrient),
+                    )
+
+    def test_incomplete_profile_gets_no_rows_at_all(self):
+        self.assertEqual(NutrientRequirement.objects.by_nutrient_for_user(make_user(age=None)), {})
+
+    def test_amount_for_energy_uses_the_given_energy(self):
+        user = make_user()
+        requirement = self.requirement_for(user, self.joulium)
+        self.assertEqual(requirement.amount_for_energy(Decimal("10")), Decimal("1.00"))
+        self.assertIsNone(requirement.amount_for_energy(None))
+
+    def test_amount_for_energy_ignores_energy_for_per_day_rows(self):
+        requirement = self.requirement_for(make_user())
+        self.assertEqual(requirement.amount_for_energy(None), Decimal("12"))
+
 
 class SeedDataTests(TestCase):
     @classmethod
@@ -139,6 +174,7 @@ class SeedDataTests(TestCase):
         cls.iron = Nutrient.objects.get(code="iron")
         cls.calcium = Nutrient.objects.get(code="calcium")
         cls.thiamin = Nutrient.objects.get(code="thiamin")
+        cls.zinc = Nutrient.objects.get(code="zinc")
 
     def amount(self, user, nutrient):
         return NutrientRequirement.objects.for_user(user, nutrient).amount
@@ -175,4 +211,30 @@ class SeedDataTests(TestCase):
             with self.subTest(user=user.username):
                 requirement = NutrientRequirement.objects.for_user(user, self.thiamin)
                 self.assertIsNone(requirement.daily_amount(user))
+
+    def test_zinc_for_adults_uses_the_600_mg_phytate_level(self):
+        self.assertEqual(self.amount(make_user(sex="F"), self.zinc), Decimal("9.3"))
+        self.assertEqual(self.amount(make_user(sex="M"), self.zinc), Decimal("11.7"))
+
+    def test_zinc_for_teenagers(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="F"), self.zinc), Decimal("11.9"))
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.zinc), Decimal("14.2"))
+
+    def test_zinc_rises_in_pregnancy_and_breastfeeding(self):
+        pregnant = make_user(conditions=[Condition.PREGNANT])
+        breastfeeding = make_user(conditions=[Condition.BREASTFEEDING])
+        self.assertEqual(self.amount(pregnant, self.zinc), Decimal("10.9"))
+        self.assertEqual(self.amount(breastfeeding, self.zinc), Decimal("12.2"))
+
+    def test_zinc_does_not_change_after_menopause(self):
+        postmenopausal = make_user(age=60, conditions=[Condition.POSTMENOPAUSAL])
+        self.assertEqual(self.amount(postmenopausal, self.zinc), Decimal("9.3"))
+
+    def test_zinc_limit_is_lower_for_teenagers(self):
+        self.assertEqual(UpperLimit.objects.for_user(make_user(age=16), self.zinc).amount, Decimal("22"))
+        self.assertEqual(UpperLimit.objects.for_user(make_user(), self.zinc).amount, Decimal("25"))
+
+    def test_zinc_limit_is_the_same_in_pregnancy(self):
+        pregnant = make_user(conditions=[Condition.PREGNANT])
+        self.assertEqual(UpperLimit.objects.for_user(pregnant, self.zinc).amount, Decimal("25"))
 

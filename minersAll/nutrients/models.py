@@ -154,10 +154,15 @@ class NutrientRequirement(PopulationGroup):
     def daily_amount(self, user):
         if self.basis == self.Basis.PER_DAY:
             return self.amount
-        energy = EnergyRequirement.objects.mj_for_user(user)
-        if energy is None:
+        return self.amount_for_energy(EnergyRequirement.objects.mj_for_user(user))
+
+    def amount_for_energy(self, mj_per_day):
+        """Daily amount when the energy need is already known (None = unknown)."""
+        if self.basis == self.Basis.PER_DAY:
+            return self.amount
+        if mj_per_day is None:
             return None
-        return (self.amount * energy).quantize(Decimal("0.01"))
+        return (self.amount * mj_per_day).quantize(Decimal("0.01"))
 
 
 class UpperLimit(PopulationGroup):
