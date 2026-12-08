@@ -122,6 +122,14 @@ class DailySummaryTests(TestCase):
         self.assertIsNone(total.target)
         self.assertEqual(total.status, NutrientTotal.NO_TARGET)
 
+    def test_food_never_goes_over_a_limit_that_only_covers_added_nutrients(self):
+        magnesium = Nutrient.objects.get(code="magnesium")
+        FoodNutrient.objects.create(food=self.lentils, nutrient=magnesium, amount_per_100g=Decimal("35"))
+        self.log(self.lentils, "1000")
+        total = self.total_for(magnesium)
+        self.assertGreater(total.amount, total.limit.amount)
+        self.assertEqual(total.status, NutrientTotal.IN_RANGE)
+
     def count_summary_queries(self):
         with CaptureQueriesContext(connection) as queries:
             daily_summary(self.user, TODAY)

@@ -16,9 +16,11 @@ GROUP_LEVELS = (
     ("alim_ssssgrp_code", "alim_ssssgrp_nom_eng"),
 )
 
+
 NUTRIENT_COLUMNS = {
     "calcium": ("Calcium (mg 100g)", Nutrient.Unit.MG),
     "iron": ("Iron (mg 100g)", Nutrient.Unit.MG),
+    "magnesium": ("Magnesium (mg 100g)", Nutrient.Unit.MG),
     "thiamin": ("Vitamin B1 or Thiamin (mg 100g)", Nutrient.Unit.MG),
     "zinc": ("Zinc (mg 100g)", Nutrient.Unit.MG),
 }

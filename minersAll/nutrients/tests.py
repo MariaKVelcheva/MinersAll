@@ -175,6 +175,7 @@ class SeedDataTests(TestCase):
         cls.calcium = Nutrient.objects.get(code="calcium")
         cls.thiamin = Nutrient.objects.get(code="thiamin")
         cls.zinc = Nutrient.objects.get(code="zinc")
+        cls.magnesium = Nutrient.objects.get(code="magnesium")
 
     def amount(self, user, nutrient):
         return NutrientRequirement.objects.for_user(user, nutrient).amount
@@ -237,4 +238,25 @@ class SeedDataTests(TestCase):
     def test_zinc_limit_is_the_same_in_pregnancy(self):
         pregnant = make_user(conditions=[Condition.PREGNANT])
         self.assertEqual(UpperLimit.objects.for_user(pregnant, self.zinc).amount, Decimal("25"))
+
+    def test_magnesium_targets_are_adequate_intakes(self):
+        requirement = NutrientRequirement.objects.for_user(make_user(sex="F"), self.magnesium)
+        self.assertEqual(requirement.amount, Decimal("300"))
+        self.assertEqual(requirement.value_type, NutrientRequirement.ValueType.AI)
+        self.assertEqual(self.amount(make_user(sex="M"), self.magnesium), Decimal("350"))
+
+    def test_magnesium_for_teenagers(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="F"), self.magnesium), Decimal("250"))
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.magnesium), Decimal("300"))
+
+    def test_magnesium_is_the_same_in_pregnancy(self):
+        pregnant = make_user(conditions=[Condition.PREGNANT])
+        self.assertEqual(self.amount(pregnant, self.magnesium), Decimal("300"))
+
+    def test_magnesium_limit_only_covers_added_magnesium(self):
+        limit = UpperLimit.objects.for_user(make_user(age=16), self.magnesium)
+        self.assertEqual(limit.amount, Decimal("250"))
+        self.assertEqual(limit.applies_to, UpperLimit.AppliesTo.ADDED)
+
+
 
