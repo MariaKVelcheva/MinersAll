@@ -1,0 +1,14 @@
+{% load i18n %}
+{% with nutrient=total.nutrient status=total.status %}
+    <div id="tile-{{ nutrient.code }}"
+         class="tile{% if vitamin %} tile--vitamin{% endif %}{% if status == 'empty' %} tile--empty{% elif status == 'over' %} tile--over{% elif status == 'no_target' %} tile--unknown{% endif %}"
+         style="--fill: {{ total.fill }}%">
+        <span class="tile__number">{{ nutrient.atomic_number|default_if_none:"" }}</span>
+        <span class="tile__flags">{% if status == 'no_target' %}?{% endif %}{% if total.below_detection %}*{% endif %}{% if total.missing_data %}†{% endif %}</span>
+        <span class="tile__symbol">{{ nutrient.symbol }}</span>
+        <span class="tile__value">
+            {% if status == "empty" %}—{% elif status == "over" %}{% translate "over" %}{% elif status == "no_target" %}{{ total.amount|floatformat:"-2" }} {{ nutrient.get_unit_display }}{% else %}{{ total.percent }}%{% endif %}
+        </span>
+    </div>
+{% endwith %}
+

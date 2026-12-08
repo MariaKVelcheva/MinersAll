@@ -13,7 +13,10 @@
             {% if user.is_authenticated %}
                 <h1 class="hero__title">{% blocktranslate with name=user.username %}Welcome back, {{ name }}.{% endblocktranslate %}</h1>
                 {% if user.has_complete_profile %}
-                    <p class="hero__text">{% translate "Your profile is complete. Food logging is coming next." %}</p>
+                    <p class="hero__text">{% translate "Your profile is complete. Log what you eat and watch each element fill up." %}</p>
+                    <div class="hero__actions">
+                        <a class="button" href="{% url 'journal' %}">{% translate "Open today’s journal" %}</a>
+                    </div>
                 {% else %}
                     <p class="hero__text">{% translate "Finish your profile so Miner’s All can match your needs to the official reference values." %}</p>
                     <div class="hero__actions">
@@ -72,3 +75,4 @@
         </aside>
     </section>
 {% endblock %}
+

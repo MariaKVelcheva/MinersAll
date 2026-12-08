@@ -1,0 +1,5 @@
+<p id="journal-status"
+   class="status{% if status_error %} status--error{% endif %}"
+   role="status"
+   {% if oob %}hx-swap-oob="true"{% endif %}>{{ status|default:"" }}</p>
+

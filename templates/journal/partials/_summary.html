@@ -1,0 +1,77 @@
+{% load i18n %}
+<section id="day-summary" class="journal-section" {% if oob %}hx-swap-oob="true"{% endif %}>
+    <div class="element-groups" aria-hidden="true">
+        <div class="element-group">
+            <p class="element-group__label">{% translate "Minerals" %}</p>
+            <div class="element-row">
+                {% for total in minerals %}{% include "journal/partials/_tile.html" %}{% endfor %}
+            </div>
+        </div>
+        <div class="element-group">
+            <p class="element-group__label">{% translate "Vitamins" %}</p>
+            <div class="element-row">
+                {% for total in vitamins %}{% include "journal/partials/_tile.html" with vitamin=True %}{% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+        <span class="legend__item legend__item--on">{% translate "Toward your target" %}</span>
+        <span class="legend__item legend__item--over">{% translate "Over the upper limit" %}</span>
+        <span class="legend__item legend__item--empty">{% translate "Nothing logged" %}</span>
+        <span class="legend__item legend__item--unknown">{% translate "No official target" %}</span>
+    </div>
+
+    <table class="readings">
+        <caption>{% translate "Readings" %}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{% translate "Element" %}</th>
+                <th scope="col">{% translate "Eaten" %}</th>
+                <th scope="col">{% translate "Target" %}</th>
+                <th scope="col">{% translate "Upper limit" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for total in totals %}
+                {% with nutrient=total.nutrient unit=total.nutrient.get_unit_display %}
+                    <tr class="readings__row{% if total.status == 'over' %} readings__row--over{% endif %}">
+                        <th scope="row">
+                            <span class="readings__symbol">{{ nutrient.symbol }}</span> {{ nutrient.name }}
+                        </th>
+                        <td>
+                            {{ total.amount|floatformat:"-2" }} {{ unit }}
+                            {% if total.percent is not None %}<span class="readings__muted">({{ total.percent }}%)</span>{% endif %}
+                            {% if total.below_detection %}<span class="readings__flag" title="{% translate 'Includes foods below the detection limit' %}">*</span>{% endif %}
+                            {% if total.missing_data %}<span class="readings__flag" title="{% translate 'Includes foods without data' %}">†</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if total.target is not None %}{{ total.target|floatformat:"-2" }} {{ unit }}{% else %}<span class="readings__muted">{% translate "no official value" %}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if total.limit %}
+                                {{ total.limit.amount|floatformat:"-2" }} {{ unit }}
+                                <span class="readings__muted">({% if total.limit.limit_type == "safe" %}{% translate "safe level" %}{% else %}{% translate "UL" %}{% endif %}{% if total.limit.applies_to != "all" %}, {{ total.limit.get_applies_to_display|lower }}{% endif %})</span>
+                                {% if total.status == "over" %}<strong class="readings__over">{% translate "over" %}</strong>{% endif %}
+                            {% else %}
+                                <span class="readings__muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endwith %}
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if any_below_detection or any_missing_data %}
+        <ul class="footnotes">
+            {% if any_below_detection %}
+                <li>* {% translate "Includes foods where the amount is below what the lab can measure. They count as 0." %}</li>
+            {% endif %}
+            {% if any_missing_data %}
+                <li>† {% translate "Includes foods with no data for this nutrient, so the real total may be higher." %}</li>
+            {% endif %}
+        </ul>
+    {% endif %}
+</section>
+

@@ -1,0 +1,29 @@
+{% load i18n %}
+{% if query %}
+    {% if results %}
+        <ul class="result-list">
+            {% for food in results %}
+                <li>
+                    <form class="result" method="post" action="{% url 'journal_add' day %}"
+                          hx-post="{% url 'journal_add' day %}" hx-swap="none">
+                        {% csrf_token %}
+                        <input type="hidden" name="food" value="{{ food.pk }}">
+                        <input type="hidden" name="q" value="{{ query }}">
+                        <span class="result__name">{{ food }}</span>
+                        <label class="result__grams">
+                            <span class="visually-hidden">{% blocktranslate %}Grams of {{ food }}{% endblocktranslate %}</span>
+                            <input type="number" name="grams" value="100" min="0.1" step="0.1" required>
+                            <span aria-hidden="true">g</span>
+                        </label>
+                        <button class="button button--small" type="submit">{% translate "Add" %}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% elif query|length < min_query_length %}
+        <p class="journal-empty">{% blocktranslate with count=min_query_length %}Type at least {{ count }} letters.{% endblocktranslate %}</p>
+    {% else %}
+        <p class="journal-empty">{% blocktranslate %}No foods match “{{ query }}”.{% endblocktranslate %}</p>
+    {% endif %}
+{% endif %}
+

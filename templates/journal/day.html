@@ -1,0 +1,50 @@
+{% extends "common/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Your day" %}{% endblock %}
+
+{% block content %}
+    {% translate "Day" as page_name %}
+    {% translate "Dysprosium" as element_name %}
+    {% include "common/partials/_page_tile.html" with number=66 symbol="Dy" name=page_name element=element_name %}
+
+    <div class="day-header">
+        <h1 class="page-title">
+            {% if is_today %}{% translate "Your day" %}{% else %}{{ day|date:"l j F" }}{% endif %}
+        </h1>
+        <nav class="day-nav" aria-label="{% translate 'Other days' %}">
+            <a class="day-nav__link" href="{% url 'journal_day' previous_day %}">← {{ previous_day|date:"j M" }}</a>
+            <span class="day-nav__current">{{ day|date:"j F Y" }}</span>
+            {% if next_day %}
+                <a class="day-nav__link" href="{% url 'journal_day' next_day %}">{{ next_day|date:"j M" }} →</a>
+            {% endif %}
+        </nav>
+    </div>
+
+    {% include "journal/partials/_status.html" %}
+    {% include "journal/partials/_summary.html" %}
+    {% include "journal/partials/_log_list.html" %}
+
+    <section class="journal-section">
+        <h2 class="section-title">{% translate "Add a food" %}</h2>
+        <form class="search" method="get" action="{% url 'journal_day' day %}" role="search">
+            <label class="visually-hidden" for="food-search">{% translate "Search foods" %}</label>
+            <input
+                id="food-search"
+                type="search"
+                name="q"
+                value="{{ query }}"
+                placeholder="{% translate 'Search foods, e.g. lentils' %}"
+                autocomplete="off"
+                hx-get="{% url 'journal_day' day %}"
+                hx-trigger="input changed delay:300ms, search"
+                hx-target="#search-results"
+            >
+            <button class="button" type="submit">{% translate "Search" %}</button>
+        </form>
+        <div id="search-results" aria-live="polite">
+            {% include "journal/partials/_search_results.html" %}
+        </div>
+    </section>
+{% endblock %}
+

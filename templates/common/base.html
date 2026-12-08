@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <script src="{% static 'js/htmx.min.js' %}" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -24,6 +25,7 @@
 
         <nav class="site-nav" aria-label="{% translate 'Main' %}">
             {% if user.is_authenticated %}
+                <a href="{% url 'journal' %}">{% translate "Journal" %}</a>
                 <a href="{% url 'onboarding' %}">{% translate "Profile" %}</a>
                 <form class="inline-form" method="post" action="{% url 'logout' %}">
                     {% csrf_token %}

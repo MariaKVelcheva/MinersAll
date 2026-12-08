@@ -1,12 +1,6 @@
-/* =========================================================
-   Miner's All — "graphite and chalk" theme
-   Periodic-table aesthetic: element tiles, lab-notebook type
-   ========================================================= */
 
 :root {
-    color-scheme: dark; /* makes native widgets (date picker, scrollbars) dark */
-
-    /* Graphite surfaces, darkest to lightest */
+    color-scheme: dark;
     --graphite-950: #121417;
     --graphite-900: #171a1e;
     --graphite-850: #1d2126;
@@ -14,30 +8,29 @@
     --graphite-700: #343a42;
     --graphite-600: #4a515b;
 
-    /* Chalk text */
     --chalk: #ece8df;
     --chalk-muted: #b3ada3;
     --chalk-faint: #8f8a81;
 
-    /* Meaning colors */
-    --verdigris: #6fc3a0;          /* on track (copper patina green) */
-    --verdigris-deep: #2f5e4c;     /* tile fill */
-    --verdigris-wash: rgba(111, 195, 160, 0.12);
-    --rust: #e2825c;               /* excess / over the upper limit */
-    --rust-deep: #5a2b1c;
-    --danger: #ef8a7a;             /* form errors */
 
-    /* Type */
+    --verdigris: #6fc3a0;
+    --verdigris-deep: #2f5e4c;
+    --verdigris-wash: rgba(111, 195, 160, 0.12);
+    --rust: #e2825c;
+    --rust-deep: #5a2b1c;
+    --danger: #ef8a7a;
+
+
     --font-sans: "IBM Plex Sans", system-ui, sans-serif;
     --font-serif: "IBM Plex Serif", Georgia, serif;
     --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-    /* Shapes */
+
     --radius: 4px;
     --tile-size: 5.5rem;
 }
 
-/* ---------- Base ---------- */
+
 
 *,
 *::before,
@@ -59,7 +52,6 @@ body {
     line-height: 1.6;
     color: var(--chalk);
     background-color: var(--graphite-900);
-    /* Faint graph-paper grid */
     background-image:
         linear-gradient(rgba(236, 232, 223, 0.035) 1px, transparent 1px),
         linear-gradient(90deg, rgba(236, 232, 223, 0.035) 1px, transparent 1px);
@@ -93,7 +85,7 @@ h3 {
     font-family: var(--font-mono);
 }
 
-/* ---------- Layout ---------- */
+
 
 .site-header {
     display: flex;
@@ -153,7 +145,7 @@ h3 {
     margin: 0;
 }
 
-/* ---------- Element tiles ---------- */
+
 
 .tile {
     --fill: 0%;
@@ -167,7 +159,6 @@ h3 {
     border: 1.5px solid var(--chalk-muted);
     border-radius: var(--radius);
     color: var(--chalk);
-    /* The tile fills from the bottom up to --fill, like a test tube */
     background: linear-gradient(
         to top,
         var(--verdigris-deep) var(--fill),
@@ -203,7 +194,7 @@ h3 {
     color: var(--verdigris);
 }
 
-/* Small logo tile in the header */
+
 .tile--logo {
     --tile-size: 2.6rem;
     padding: 0.2rem 0.3rem;
@@ -218,7 +209,7 @@ h3 {
     font-size: 1.15rem;
 }
 
-/* Missing element: nothing logged yet */
+
 .tile--empty {
     border-style: dashed;
     border-color: var(--graphite-600);
@@ -228,7 +219,6 @@ h3 {
     color: var(--chalk-faint);
 }
 
-/* Over the upper limit */
 .tile--over {
     border-color: var(--rust);
     background: var(--rust-deep);
@@ -239,7 +229,6 @@ h3 {
     color: var(--rust);
 }
 
-/* Page tile: the element that names each page */
 .page-tile {
     display: flex;
     flex-direction: column;
@@ -267,7 +256,7 @@ h3 {
     margin: 0 0 2rem;
 }
 
-/* ---------- Buttons ---------- */
+
 
 .button {
     display: inline-flex;
@@ -318,7 +307,7 @@ h3 {
     color: var(--verdigris);
 }
 
-/* A form button that looks like a nav link (used for logout) */
+
 .inline-form {
     display: inline;
     margin: 0;
@@ -337,7 +326,6 @@ h3 {
     color: var(--chalk);
 }
 
-/* ---------- Auth pages (log in, sign up) ---------- */
 
 .auth {
     max-width: 26rem;
@@ -350,7 +338,7 @@ h3 {
     text-align: center;
 }
 
-/* ---------- Forms ---------- */
+
 
 .form {
     display: flex;
@@ -462,7 +450,7 @@ input[type="checkbox"] {
     margin: 0.2rem 0 0;
 }
 
-/* Choices shown as small tiles that light up when selected */
+
 .choice-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
@@ -496,7 +484,7 @@ input[type="checkbox"] {
     outline-offset: 2px;
 }
 
-/* Single checkbox with its label and help text */
+
 .check-row {
     display: flex;
     align-items: flex-start;
@@ -510,7 +498,7 @@ input[type="checkbox"] {
     gap: 0.15rem;
 }
 
-/* ---------- Messages ---------- */
+
 
 .messages {
     display: flex;
@@ -535,7 +523,7 @@ input[type="checkbox"] {
     border-left-color: var(--rust);
 }
 
-/* ---------- Home ---------- */
+
 
 .hero {
     display: grid;
@@ -601,7 +589,7 @@ input[type="checkbox"] {
     border-color: var(--graphite-600);
 }
 
-/* A note pinned like a specimen label (also used for science gems later) */
+
 .specimen-note {
     max-width: 40rem;
     padding: 1rem 1.25rem;
@@ -622,7 +610,288 @@ input[type="checkbox"] {
     font-family: var(--font-serif);
 }
 
-/* ---------- Small screens ---------- */
+@property --fill {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 0%;
+}
+
+.tile {
+    transition: --fill 0.7s ease-out, border-color 0.3s;
+}
+
+.tile--vitamin {
+    border-radius: 1.4rem;
+}
+
+
+.tile--unknown {
+    border-color: var(--graphite-600);
+    background: var(--graphite-850);
+}
+
+.tile--unknown .tile__value {
+    color: var(--chalk-muted);
+}
+
+.tile__flags {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--chalk-muted);
+    line-height: 1;
+}
+
+.legend__item--unknown::before {
+    border-color: var(--graphite-600);
+    background: var(--graphite-850);
+}
+
+.day-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+}
+
+.day-nav {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+}
+
+.day-nav__current {
+    color: var(--chalk-muted);
+}
+
+.status {
+    min-height: 1.5rem;
+    margin: 0.5rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--verdigris);
+}
+
+.status--error {
+    color: var(--danger);
+}
+
+.journal-section {
+    margin-top: 2.25rem;
+}
+
+.section-title {
+    margin: 0 0 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--chalk-faint);
+}
+
+.element-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.5rem;
+}
+
+.element-group__label {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--chalk-faint);
+}
+
+.element-groups .tile__value {
+    color: var(--chalk);
+}
+
+.element-groups .tile--empty .tile__value,
+.element-groups .tile--unknown .tile__value {
+    color: var(--chalk-muted);
+}
+
+.element-groups .tile--over .tile__value {
+    color: var(--rust);
+}
+
+
+.readings {
+    width: 100%;
+    max-width: 48rem;
+    margin-top: 1.75rem;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.readings caption {
+    margin-bottom: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--chalk-faint);
+}
+
+.readings th,
+.readings td {
+    padding: 0.55rem 0.75rem 0.55rem 0;
+    border-bottom: 1px solid var(--graphite-700);
+    text-align: left;
+    font-weight: 400;
+}
+
+.readings thead th {
+    font-size: 0.78rem;
+    color: var(--chalk-faint);
+}
+
+.readings td {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+}
+
+.readings__symbol {
+    display: inline-block;
+    min-width: 2.2rem;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--verdigris);
+}
+
+.readings__row--over .readings__symbol,
+.readings__over {
+    color: var(--rust);
+}
+
+.readings__over {
+    margin-left: 0.35rem;
+    font-weight: 500;
+}
+
+.readings__muted,
+.readings__flag {
+    color: var(--chalk-faint);
+}
+
+.footnotes {
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+    color: var(--chalk-faint);
+}
+
+.journal-empty {
+    color: var(--chalk-faint);
+}
+
+
+.sample-list,
+.result-list {
+    max-width: 48rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sample {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px dotted var(--graphite-600);
+}
+
+.sample__food {
+    flex: 1;
+}
+
+.sample__grams {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--chalk-muted);
+}
+
+
+.search {
+    display: flex;
+    gap: 0.6rem;
+    max-width: 36rem;
+    margin-bottom: 1rem;
+}
+
+input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--graphite-600);
+    border-radius: var(--radius);
+    background: var(--graphite-950);
+    color: var(--chalk);
+    font: inherit;
+}
+
+.result {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--graphite-700);
+}
+
+.result__grams {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--chalk-muted);
+}
+
+.result__grams input {
+    width: 5.5rem;
+    padding: 0.4rem 0.5rem;
+    text-align: right;
+}
+
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 600px) {
+    .result {
+        grid-template-columns: 1fr auto;
+    }
+
+    .result__name {
+        grid-column: 1 / -1;
+    }
+
+    .readings th,
+    .readings td {
+        padding-right: 0.4rem;
+    }
+}
 
 @media (max-width: 600px) {
     .site-header {

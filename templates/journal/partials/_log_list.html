@@ -1,0 +1,24 @@
+{% load i18n %}
+<section id="day-log" class="journal-section" {% if oob %}hx-swap-oob="true"{% endif %}>
+    <h2 class="section-title">{% translate "Logged samples" %}</h2>
+    {% if logs %}
+        <ul class="sample-list">
+            {% for log in logs %}
+                <li class="sample">
+                    <span class="sample__food">{{ log.food }}</span>
+                    <span class="sample__grams">{{ log.grams|floatformat:"-1" }} g</span>
+                    <form class="inline-form" method="post" action="{% url 'journal_remove' log.pk %}"
+                          hx-post="{% url 'journal_remove' log.pk %}" hx-swap="none">
+                        {% csrf_token %}
+                        <button class="link-button" type="submit">
+                            {% translate "Remove" %}<span class="visually-hidden"> {{ log.food }}</span>
+                        </button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="journal-empty">{% translate "Nothing logged for this day yet. Search below to add your first food." %}</p>
+    {% endif %}
+</section>
+

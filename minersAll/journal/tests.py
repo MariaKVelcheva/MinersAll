@@ -3,10 +3,12 @@ from decimal import Decimal
 
 from django.db import IntegrityError
 from django.test import TestCase
+from django.urls import reverse
 
 from minersAll.accounts.models import HealthUser
 from minersAll.foods.models import Food, FoodNutrient
 from minersAll.journal.models import FoodLog
+from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
 from minersAll.nutrients.models import Nutrient
 
@@ -127,4 +129,120 @@ class FoodLogModelTests(TestCase):
         food = Food.objects.create(ciqual_code=1, name_en="Lentils, cooked")
         with self.assertRaises(IntegrityError):
             FoodLog.objects.create(user=user, food=food, grams=Decimal("0"))
+
+
+class JournalViewTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = HealthUser.objects.create_user(
+            "kiara", "kiara@example.com", "Graphite-Chalk-26",
+            date_of_birth=birth_date_for_age(34), sex="F", activity_level="moderate",
+        )
+        cls.lentils = Food.objects.create(ciqual_code=1, name_en="Lentils, green, cooked")
+        cls.carrot = Food.objects.create(ciqual_code=2, name_en="Carrot, raw")
+        FoodNutrient.objects.create(
+            food=cls.lentils, nutrient=Nutrient.objects.get(code="iron"), amount_per_100g=Decimal("3.3"),
+        )
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def htmx_post(self, url, data):
+        return self.client.post(url, data, headers={"HX-Request": "true"})
+
+    def test_journal_needs_a_complete_profile(self):
+        self.client.logout()
+        incomplete = HealthUser.objects.create_user("new", "new@example.com", "Graphite-Chalk-26")
+        self.client.force_login(incomplete)
+        self.assertRedirects(self.client.get(reverse("journal")), reverse("onboarding"))
+
+    def test_today_shows_a_tile_per_nutrient(self):
+        response = self.client.get(reverse("journal"))
+        for code in ("iron", "calcium", "thiamin"):
+            self.assertContains(response, f'id="tile-{code}"')
+
+    def test_future_days_do_not_exist(self):
+        tomorrow = TODAY + timedelta(days=1)
+        self.assertEqual(self.client.get(reverse("journal_day", args=[tomorrow])).status_code, 404)
+        response = self.client.post(reverse("journal_add", args=[tomorrow]), {"food": self.lentils.pk, "grams": "100"})
+        self.assertEqual(response.status_code, 404)
+
+    def test_search_works_without_javascript(self):
+        response = self.client.get(reverse("journal"), {"q": "green lentils"})
+        self.assertContains(response, "Lentils, green, cooked")
+        self.assertNotContains(response, "Carrot, raw")
+
+    def test_htmx_search_returns_only_the_results(self):
+        response = self.client.get(reverse("journal"), {"q": "lentils"}, headers={"HX-Request": "true"})
+        self.assertContains(response, "Lentils, green, cooked")
+        self.assertNotContains(response, "<html")
+
+    def test_adding_food_without_javascript_redirects_back_to_the_day(self):
+        yesterday = TODAY - timedelta(days=1)
+        response = self.client.post(
+            reverse("journal_add", args=[yesterday]),
+            {"food": self.lentils.pk, "grams": "150", "q": "lentils"},
+        )
+        self.assertRedirects(response, reverse("journal_day", args=[yesterday]) + "?q=lentils")
+        log = FoodLog.objects.get()
+        self.assertEqual((log.user, log.eaten_on, log.grams), (self.user, yesterday, Decimal("150")))
+
+    def test_adding_food_with_htmx_returns_the_updated_parts(self):
+        response = self.htmx_post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "200"})
+        self.assertContains(response, 'id="day-summary"')
+        self.assertContains(response, 'hx-swap-oob="true"')
+        self.assertContains(response, "--fill: 41%")
+        self.assertNotContains(response, "<html")
+
+    def test_invalid_weight_is_refused(self):
+        response = self.htmx_post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "0"})
+        self.assertContains(response, "status--error")
+        self.assertFalse(FoodLog.objects.exists())
+
+    def test_removing_your_own_food(self):
+        log = FoodLog.objects.create(user=self.user, food=self.lentils, grams=Decimal("100"))
+        self.htmx_post(reverse("journal_remove", args=[log.pk]), {})
+        self.assertFalse(FoodLog.objects.exists())
+
+    def test_cannot_remove_someone_elses_food(self):
+        someone = HealthUser.objects.create_user("other", "other@example.com", "Graphite-Chalk-26")
+        log = FoodLog.objects.create(user=someone, food=self.lentils, grams=Decimal("100"))
+        response = self.client.post(reverse("journal_remove", args=[log.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(FoodLog.objects.filter(pk=log.pk).exists())
+
+
+class SearchTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        for code, name in enumerate([
+            "Lentil, green, boiled/cooked in water",
+            "Pasta, dry, gluten-free (from red lentils), cooked",
+            "Carrot, frozen, raw",
+            "Carrot, raw",
+            "Garden peas and carrots, frozen, raw",
+        ], start=1):
+            Food.objects.create(ciqual_code=code, name_en=name)
+
+    def names(self, query):
+        return [food.name_en for food in search_foods(query)]
+
+    def test_plurals_find_singular_names(self):
+        self.assertEqual(stem("lentils"), "lentil")
+        self.assertEqual(stem("potatoes"), "potato")
+        self.assertEqual(stem("berries"), "berr")
+        self.assertEqual(stem("glass"), "glass")
+        self.assertIn("Lentil, green, boiled/cooked in water", self.names("lentils cooked"))
+
+    def test_every_word_must_match(self):
+        self.assertEqual(self.names("green lentils"), ["Lentil, green, boiled/cooked in water"])
+
+    def test_direct_and_short_names_come_first(self):
+        self.assertEqual(self.names("carrot raw")[:2], ["Carrot, raw", "Carrot, frozen, raw"])
+        self.assertEqual(self.names("carrot raw")[-1], "Garden peas and carrots, frozen, raw")
+
+    def test_very_short_queries_return_nothing(self):
+        self.assertEqual(self.names("c"), [])
 
