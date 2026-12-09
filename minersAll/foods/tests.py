@@ -9,25 +9,45 @@ from django.test import SimpleTestCase, TestCase
 from openpyxl import Workbook
 
 from minersAll.foods.ciqual import CiqualValueError, parse_value
+from minersAll.foods.management.commands.import_ciqual import NUTRIENT_COLUMNS
 from minersAll.foods.models import Food, FoodGroup, FoodNutrient
 
 Qualifier = FoodNutrient.Qualifier
 
-HEADER = [
+# Hand-written columns: they carry the tricky cases (line breaks inside headers,
+# "< x", traces, missing values). The tests below are about these three.
+CORE_HEADER = [
     "alim_grp_code", "alim_ssgrp_code", "alim_ssssgrp_code",
     "alim_grp_nom_eng", "alim_ssgrp_nom_eng", "alim_ssssgrp_nom_eng",
     "alim_code", "alim_nom_eng",
     "Calcium (mg\n100g)", "Iron (mg\n100g)", "Vitamin B1 or\nThiamin (mg\n100g)",
-    "Zinc (mg\n100g)", "Magnesium (mg\n100g)",
 ]
 
-ROWS = [
+CORE_ROWS = [
     ["02", "0201", "020101", "fruits, vegetables,\nlegumes and nuts", "vegetables", "vegetables, raw",
-     "20009", "Carrot,\nraw", "36,2", "< 0,25", "0,05", "0,24", "10,3"],
+     "20009", "Carrot,\nraw", "36,2", "< 0,25", "0,05"],
     ["02", "0204", "020405", "fruits, vegetables,\nlegumes and nuts", "fruits", "fruits from Martinique",
-     "13401", "Mammee, raw", "-", "traces", "-", "-", "-"],
+     "13401", "Mammee, raw", "-", "traces", "-"],
     ["00", "0000", "000000", None, None, None,
-     "24999", "Dessert (average)", "67,6", "1,3", "0,045", "0,52", "15,1"],
+     "24999", "Dessert (average)", "67,6", "1,3", "0,045"],
+]
+
+CORE_CODES = {"calcium", "iron", "thiamin"}
+CORE_VALUE_COUNT = 7
+
+# Every other mapped column is generated from the command's own NUTRIENT_COLUMNS,
+# so mapping a new nutrient needs no change here. The carrot gets a value for
+# each of them; the mammee and the dessert get "-" (missing).
+EXTRA_COLUMNS = [
+    column for code, (column, _) in sorted(NUTRIENT_COLUMNS.items()) if code not in CORE_CODES
+]
+
+HEADER = CORE_HEADER + [column.replace(" 100g", "\n100g") for column in EXTRA_COLUMNS]
+
+ROWS = [
+    CORE_ROWS[0] + ["1,5"] * len(EXTRA_COLUMNS),
+    CORE_ROWS[1] + ["-"] * len(EXTRA_COLUMNS),
+    CORE_ROWS[2] + ["-"] * len(EXTRA_COLUMNS),
 ]
 
 
@@ -104,7 +124,15 @@ class ImportCommandTests(TestCase):
         self.run_import()
         self.assertEqual(Food.objects.count(), 3)
         self.assertEqual(FoodGroup.objects.count(), 5)
-        self.assertEqual(FoodNutrient.objects.count(), 11)
+        self.assertEqual(FoodNutrient.objects.count(), CORE_VALUE_COUNT + len(EXTRA_COLUMNS))
+
+    def test_every_mapped_column_is_imported(self):
+        self.run_import()
+        carrot = Food.objects.get(ciqual_code=20009)
+        self.assertEqual(
+            set(carrot.nutrients.values_list("nutrient__code", flat=True)),
+            set(NUTRIENT_COLUMNS),
+        )
 
     def test_renamed_column_stops_the_import(self):
         header = [name.replace("Iron", "Fe") for name in HEADER]

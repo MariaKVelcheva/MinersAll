@@ -130,6 +130,14 @@ class DailySummaryTests(TestCase):
         self.assertGreater(total.amount, total.limit.amount)
         self.assertEqual(total.status, NutrientTotal.IN_RANGE)
 
+    def test_sodium_turns_over_above_the_safe_and_adequate_intake(self):
+        sodium = Nutrient.objects.get(code="sodium")
+        FoodNutrient.objects.create(food=self.lentils, nutrient=sodium, amount_per_100g=Decimal("500"))
+        self.log(self.lentils, "400")
+        self.assertEqual(self.total_for(sodium).status, NutrientTotal.IN_RANGE)
+        self.log(self.lentils, "1")
+        self.assertEqual(self.total_for(sodium).status, NutrientTotal.OVER)
+
     def count_summary_queries(self):
         with CaptureQueriesContext(connection) as queries:
             daily_summary(self.user, TODAY)

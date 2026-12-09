@@ -51,7 +51,7 @@
                         <td>
                             {% if total.limit %}
                                 {{ total.limit.amount|floatformat:"-2" }} {{ unit }}
-                                <span class="readings__muted">({% if total.limit.limit_type == "safe" %}{% translate "safe level" %}{% else %}{% translate "UL" %}{% endif %}{% if total.limit.applies_to != "all" %}, {{ total.limit.get_applies_to_display|lower }}{% endif %})</span>
+                                                                <span class="readings__muted">({% if total.limit.limit_type == "ul" %}{% translate "UL" %}{% else %}{{ total.limit.get_limit_type_display|lower }}{% endif %}{% if total.limit.applies_to != "all" %}, {{ total.limit.get_applies_to_display|lower }}{% endif %})</span>
                                 {% if total.status == "over" %}<strong class="readings__over">{% translate "over" %}</strong>{% endif %}
                             {% else %}
                                 <span class="readings__muted">—</span>

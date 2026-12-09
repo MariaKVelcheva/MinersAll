@@ -176,6 +176,13 @@ class SeedDataTests(TestCase):
         cls.thiamin = Nutrient.objects.get(code="thiamin")
         cls.zinc = Nutrient.objects.get(code="zinc")
         cls.magnesium = Nutrient.objects.get(code="magnesium")
+        cls.potassium = Nutrient.objects.get(code="potassium")
+        cls.phosphorus = Nutrient.objects.get(code="phosphorus")
+        cls.copper = Nutrient.objects.get(code="copper")
+        cls.selenium = Nutrient.objects.get(code="selenium")
+        cls.iodine = Nutrient.objects.get(code="iodine")
+        cls.sodium = Nutrient.objects.get(code="sodium")
+        cls.manganese = Nutrient.objects.get(code="manganese")
 
     def amount(self, user, nutrient):
         return NutrientRequirement.objects.for_user(user, nutrient).amount
@@ -257,6 +264,90 @@ class SeedDataTests(TestCase):
         limit = UpperLimit.objects.for_user(make_user(age=16), self.magnesium)
         self.assertEqual(limit.amount, Decimal("250"))
         self.assertEqual(limit.applies_to, UpperLimit.AppliesTo.ADDED)
+
+    def test_potassium_is_the_same_for_everyone_from_15(self):
+        for user in (make_user(age=16, sex="F"), make_user(sex="M"), make_user(conditions=[Condition.PREGNANT])):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.amount(user, self.potassium), Decimal("3500"))
+
+    def test_potassium_rises_when_breastfeeding(self):
+        breastfeeding = make_user(conditions=[Condition.BREASTFEEDING])
+        self.assertEqual(self.amount(breastfeeding, self.potassium), Decimal("4000"))
+
+    def test_potassium_has_no_upper_limit(self):
+        self.assertIsNone(UpperLimit.objects.for_user(make_user(), self.potassium))
+
+    def test_phosphorus_is_higher_for_teenagers_than_adults(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.phosphorus), Decimal("640"))
+        self.assertEqual(self.amount(make_user(sex="F"), self.phosphorus), Decimal("550"))
+
+    def test_phosphorus_is_the_same_in_pregnancy_and_breastfeeding(self):
+        for condition in (Condition.PREGNANT, Condition.BREASTFEEDING):
+            with self.subTest(condition=condition):
+                self.assertEqual(self.amount(make_user(conditions=[condition]), self.phosphorus), Decimal("550"))
+
+    def test_phosphorus_has_no_upper_limit(self):
+        self.assertIsNone(UpperLimit.objects.for_user(make_user(), self.phosphorus))
+
+    def test_copper_targets(self):
+        self.assertEqual(self.amount(make_user(sex="F"), self.copper), Decimal("1.3"))
+        self.assertEqual(self.amount(make_user(sex="M"), self.copper), Decimal("1.6"))
+        self.assertEqual(self.amount(make_user(age=16, sex="F"), self.copper), Decimal("1.1"))
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.copper), Decimal("1.3"))
+
+    def test_copper_rises_in_pregnancy_and_breastfeeding(self):
+        for condition in (Condition.PREGNANT, Condition.BREASTFEEDING):
+            with self.subTest(condition=condition):
+                self.assertEqual(self.amount(make_user(conditions=[condition]), self.copper), Decimal("1.5"))
+
+    def test_copper_adult_limit_also_covers_pregnancy(self):
+        self.assertEqual(UpperLimit.objects.for_user(make_user(age=16), self.copper).amount, Decimal("4"))
+        pregnant = make_user(conditions=[Condition.PREGNANT])
+        self.assertEqual(UpperLimit.objects.for_user(pregnant, self.copper).amount, Decimal("5"))
+
+    def test_selenium_targets(self):
+        for user in (make_user(age=16, sex="M"), make_user(sex="F"), make_user(conditions=[Condition.PREGNANT])):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.amount(user, self.selenium), Decimal("70"))
+        breastfeeding = make_user(conditions=[Condition.BREASTFEEDING])
+        self.assertEqual(self.amount(breastfeeding, self.selenium), Decimal("85"))
+
+    def test_selenium_limits(self):
+        self.assertEqual(UpperLimit.objects.for_user(make_user(age=16), self.selenium).amount, Decimal("230"))
+        self.assertEqual(UpperLimit.objects.for_user(make_user(), self.selenium).amount, Decimal("255"))
+
+    def test_iodine_targets(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="F"), self.iodine), Decimal("130"))
+        self.assertEqual(self.amount(make_user(sex="M"), self.iodine), Decimal("150"))
+        for condition in (Condition.PREGNANT, Condition.BREASTFEEDING):
+            with self.subTest(condition=condition):
+                self.assertEqual(self.amount(make_user(conditions=[condition]), self.iodine), Decimal("200"))
+
+    def test_iodine_limits(self):
+        self.assertEqual(UpperLimit.objects.for_user(make_user(age=16), self.iodine).amount, Decimal("500"))
+        pregnant = make_user(conditions=[Condition.PREGNANT])
+        self.assertEqual(UpperLimit.objects.for_user(pregnant, self.iodine).amount, Decimal("600"))
+
+    def test_sodium_target_and_limit_are_the_same_safe_and_adequate_intake(self):
+        for user in (make_user(age=16, sex="F"), make_user(sex="M"), make_user(conditions=[Condition.BREASTFEEDING])):
+            with self.subTest(user=user.username):
+                requirement = NutrientRequirement.objects.for_user(user, self.sodium)
+                limit = UpperLimit.objects.for_user(user, self.sodium)
+                self.assertEqual(requirement.amount, Decimal("2000"))
+                self.assertEqual(requirement.value_type, NutrientRequirement.ValueType.SAFE_AND_ADEQUATE)
+                self.assertEqual(limit.amount, Decimal("2000"))
+                self.assertEqual(limit.limit_type, UpperLimit.LimitType.SAFE_AND_ADEQUATE)
+
+    def test_manganese_target(self):
+        for user in (make_user(age=16, sex="M"), make_user(sex="F"), make_user(conditions=[Condition.PREGNANT])):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.amount(user, self.manganese), Decimal("3"))
+
+    def test_manganese_limit_is_a_safe_level(self):
+        limit = UpperLimit.objects.for_user(make_user(), self.manganese)
+        self.assertEqual(limit.amount, Decimal("8"))
+        self.assertEqual(limit.limit_type, UpperLimit.LimitType.SAFE)
+        self.assertEqual(UpperLimit.objects.for_user(make_user(age=16), self.manganese).amount, Decimal("7"))
 
 
 

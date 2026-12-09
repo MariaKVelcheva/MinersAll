@@ -19,8 +19,15 @@ GROUP_LEVELS = (
 
 NUTRIENT_COLUMNS = {
     "calcium": ("Calcium (mg 100g)", Nutrient.Unit.MG),
+    "copper": ("Copper (mg 100g)", Nutrient.Unit.MG),
+    "iodine": ("Iodine (µg 100g)", Nutrient.Unit.UG),
     "iron": ("Iron (mg 100g)", Nutrient.Unit.MG),
     "magnesium": ("Magnesium (mg 100g)", Nutrient.Unit.MG),
+    "manganese": ("Manganese (mg 100g)", Nutrient.Unit.MG),
+    "phosphorus": ("Phosphorus (mg 100g)", Nutrient.Unit.MG),
+    "potassium": ("Potassium (mg 100g)", Nutrient.Unit.MG),
+    "selenium": ("Selenium (µg 100g)", Nutrient.Unit.UG),
+    "sodium": ("Sodium (mg 100g)", Nutrient.Unit.MG),
     "thiamin": ("Vitamin B1 or Thiamin (mg 100g)", Nutrient.Unit.MG),
     "zinc": ("Zinc (mg 100g)", Nutrient.Unit.MG),
 }

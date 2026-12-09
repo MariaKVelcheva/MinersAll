@@ -113,6 +113,7 @@ class NutrientRequirement(PopulationGroup):
     class ValueType(models.TextChoices):
         PRI = "pri", _("Population reference intake")
         AI = "ai", _("Adequate intake")
+        SAFE_AND_ADEQUATE = "sai", _("Safe and adequate intake")
 
     class Basis(models.TextChoices):
         PER_DAY = "per_day", _("Per day")
@@ -170,6 +171,7 @@ class UpperLimit(PopulationGroup):
     class LimitType(models.TextChoices):
         UL = "ul", _("Tolerable upper intake level")
         SAFE = "safe", _("Safe level of intake")
+        SAFE_AND_ADEQUATE = "sai", _("Safe and adequate intake")
 
     class AppliesTo(models.TextChoices):
         ALL = "all", _("All sources")
