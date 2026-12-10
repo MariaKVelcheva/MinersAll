@@ -1,0 +1,56 @@
+# Backlog
+
+Decisions and to-dos collected while building, so nothing gets lost between sessions.
+Tick items off (`- [x]`) or delete them when done.
+
+## Front end (after all nutrients are in)
+
+- [ ] Tile layout: with all minerals and vitamins, the tile rows are wider than the readings table on desktop. Design for the final count (phone width already wraps well).
+- [ ] Legend says "Over the upper limit", which is wrong for sodium: its limit is a *safe and adequate intake*, not a UL.
+- [ ] Form-specific limits (niacin) are shown in the nutrient's unit ("10 mg NE"). They are in plain mg of one form: show the form (`form_note`) and mg.
+- [ ] Unit labels are too long in the table ("mg NE (niacin equivalents)"). Short label in the table, long one in a tooltip or gem.
+- [ ] Round amounts by size: "516.05 mg", "9.30 mg" (from the handoff).
+- [ ] Sodium: show the salt equivalent next to it (salt = sodium × 2.5).
+- [ ] Niacin: mark the value as a lower bound (tryptophan not counted).
+- [ ] Niacin has two form limits (nicotinic acid, nicotinamide); the table shows only the stricter one.
+- [ ] Show whether a target is a PRI, an AI or a safe and adequate intake.
+- [ ] "—" in the limit column means different things: no data to set a UL (most), or no defined adverse effects (B12).
+- [ ] "No target" tiles should say why: over 79, or very active teenager (from the handoff).
+
+## Logic and data
+
+- [ ] Energy in pregnancy and breastfeeding: per-MJ targets (thiamin, niacin) use the energy need of a non-pregnant woman. Add EFSA's energy increments.
+- [ ] Vitamin E: check in the CIQUAL documentation whether "Vitamin E" is alpha-tocopherol (EFSA's AI) or alpha-tocopherol equivalents.
+- [ ] Vitamin E UL: the overview table still says "review ongoing", but EFSA's DRV page lists a revised vitamin E UL opinion (August 2024). Check the 2024 opinion and update the seeded values if they changed.
+- [ ] Supplements step: form-specific and added-only limits (magnesium, niacin, folic acid); niacin UL in pregnancy (SCF: inadequate data, adult rows applied for now).
+- [ ] Squash the nutrient migrations before deployment.
+- [ ] Summary uses today's age for past days (known shortcut, from the handoff).
+- [ ] Optional: niacin estimate from protein as a second, clearly labelled reading (tryptophan ≈ 1% of protein is a textbook estimate, not an official value).
+
+## Decisions taken (for the README later)
+
+- Pregnancy and breastfeeding rows start at 18: EFSA lists them next to the adult values. Pregnant or breastfeeding teenagers get the teen values.
+- A condition row exists only when EFSA's value differs from the general one.
+- Zinc uses EFSA's 600 mg/day phytate level (as the Nordic Nutrition Recommendations 2023 do). A `phytate_level` column could come later.
+- Copper: SCF UL for adults applies in pregnancy too, based on the EFSA Scientific Committee (2023). The 2023 ADI is per kg of body weight, which the app does not store.
+- Sodium: 2.0 g/day is seeded twice, as target and as limit (safe and adequate intake). Salt is not imported; it is calculated from sodium.
+- Chloride is not tracked: it comes almost entirely with sodium.
+- Niacin: CIQUAL has no tryptophan, so food niacin is a lower bound of niacin equivalents. Accepted on purpose in `ACCEPTED_UNIT_DIFFERENCES`.
+
+## Science gems
+
+- [ ] Zinc and phytate: why plant-heavy diets need more zinc.
+- [ ] AI vs PRI: an adequate intake is an estimate, not a measured requirement (magnesium, potassium…).
+- [ ] Teenagers need more phosphorus than adults (bone growth).
+- [ ] How EFSA re-checks old limits: copper (2023), selenium and B6 (lower ULs since 2023).
+- [ ] "No UL" does not mean "no risk": no adequate data (potassium, phosphorus, vitamin C…).
+- [ ] Magnesium: the UL counts supplements and fortified foods only; food magnesium is not the concern.
+- [ ] Sodium: a "safe and adequate" intake; most European adults eat more; salt equivalent.
+- [ ] Chloride rides along with salt.
+- [ ] Manganese: a safe level of intake is not a UL (no threshold for harm identified).
+- [ ] Iron: safe level of intake (already seeded).
+- [ ] Vitamin B12: found almost only in animal foods.
+- [ ] Niacin and pellagra: tryptophan, maize, and why the B3 tile is a lower bound.
+- [ ] Form-specific limits: nicotinic acid's UL is 90 times lower than nicotinamide's.
+- [ ] Per-MJ targets: why thiamin and niacin depend on how much energy you need.
+- [ ] Vitamin E: EFSA counts alpha-tocopherol only.
