@@ -183,6 +183,11 @@ class SeedDataTests(TestCase):
         cls.iodine = Nutrient.objects.get(code="iodine")
         cls.sodium = Nutrient.objects.get(code="sodium")
         cls.manganese = Nutrient.objects.get(code="manganese")
+        cls.vitamin_c = Nutrient.objects.get(code="vitamin_c")
+        cls.riboflavin = Nutrient.objects.get(code="riboflavin")
+        cls.vitamin_b6 = Nutrient.objects.get(code="vitamin_b6")
+        cls.vitamin_b12 = Nutrient.objects.get(code="vitamin_b12")
+        cls.vitamin_e = Nutrient.objects.get(code="vitamin_e")
 
     def amount(self, user, nutrient):
         return NutrientRequirement.objects.for_user(user, nutrient).amount
@@ -348,6 +353,45 @@ class SeedDataTests(TestCase):
         self.assertEqual(limit.amount, Decimal("8"))
         self.assertEqual(limit.limit_type, UpperLimit.LimitType.SAFE)
         self.assertEqual(UpperLimit.objects.for_user(make_user(age=16), self.manganese).amount, Decimal("7"))
+
+    def limit(self, user, nutrient):
+        row = UpperLimit.objects.for_user(user, nutrient)
+        return row.amount if row else None
+
+    def test_vitamin_c(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="F"), self.vitamin_c), Decimal("90"))
+        self.assertEqual(self.amount(make_user(sex="M"), self.vitamin_c), Decimal("110"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.PREGNANT]), self.vitamin_c), Decimal("105"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.vitamin_c), Decimal("155"))
+        self.assertIsNone(self.limit(make_user(), self.vitamin_c))
+
+    def test_riboflavin(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.riboflavin), Decimal("1.6"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.PREGNANT]), self.riboflavin), Decimal("1.9"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.riboflavin), Decimal("2.0"))
+        self.assertIsNone(self.limit(make_user(), self.riboflavin))
+
+    def test_vitamin_b6(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.vitamin_b6), Decimal("1.7"))
+        self.assertEqual(self.amount(make_user(sex="F"), self.vitamin_b6), Decimal("1.6"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.PREGNANT]), self.vitamin_b6), Decimal("1.8"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.vitamin_b6), Decimal("1.7"))
+        self.assertEqual(self.limit(make_user(age=16), self.vitamin_b6), Decimal("10.7"))
+        self.assertEqual(self.limit(make_user(conditions=[Condition.PREGNANT]), self.vitamin_b6), Decimal("12"))
+
+    def test_vitamin_b12(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="F"), self.vitamin_b12), Decimal("4"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.PREGNANT]), self.vitamin_b12), Decimal("4.5"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.vitamin_b12), Decimal("5"))
+        self.assertIsNone(self.limit(make_user(), self.vitamin_b12))
+
+    def test_vitamin_e(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.vitamin_e), Decimal("13"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.vitamin_e), Decimal("11"))
+        self.assertEqual(self.limit(make_user(age=16), self.vitamin_e), Decimal("260"))
+        self.assertEqual(self.limit(make_user(), self.vitamin_e), Decimal("300"))
+
+
 
 
 

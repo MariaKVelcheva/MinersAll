@@ -26,9 +26,14 @@ NUTRIENT_COLUMNS = {
     "manganese": ("Manganese (mg 100g)", Nutrient.Unit.MG),
     "phosphorus": ("Phosphorus (mg 100g)", Nutrient.Unit.MG),
     "potassium": ("Potassium (mg 100g)", Nutrient.Unit.MG),
+    "riboflavin": ("Vitamin B2 or Riboflavin (mg 100g)", Nutrient.Unit.MG),
     "selenium": ("Selenium (µg 100g)", Nutrient.Unit.UG),
     "sodium": ("Sodium (mg 100g)", Nutrient.Unit.MG),
     "thiamin": ("Vitamin B1 or Thiamin (mg 100g)", Nutrient.Unit.MG),
+    "vitamin_b12": ("Vitamin B12 (µg 100g)", Nutrient.Unit.UG),
+    "vitamin_b6": ("Vitamin B6 (mg 100g)", Nutrient.Unit.MG),
+    "vitamin_c": ("Vitamin C (mg 100g)", Nutrient.Unit.MG),
+    "vitamin_e": ("Vitamin E (mg 100g)", Nutrient.Unit.MG),
     "zinc": ("Zinc (mg 100g)", Nutrient.Unit.MG),
 }
 
