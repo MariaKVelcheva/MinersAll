@@ -11,6 +11,7 @@ from openpyxl import Workbook
 from minersAll.foods.ciqual import CiqualValueError, parse_value
 from minersAll.foods.management.commands.import_ciqual import NUTRIENT_COLUMNS
 from minersAll.foods.models import Food, FoodGroup, FoodNutrient
+from minersAll.nutrients.models import Nutrient
 
 Qualifier = FoodNutrient.Qualifier
 
@@ -133,6 +134,18 @@ class ImportCommandTests(TestCase):
             set(carrot.nutrients.values_list("nutrient__code", flat=True)),
             set(NUTRIENT_COLUMNS),
         )
+
+    def test_unexpected_unit_stops_the_import(self):
+        Nutrient.objects.filter(code="calcium").update(unit=Nutrient.Unit.UG)
+        with self.assertRaisesMessage(CommandError, "CIQUAL gives it in mg"):
+            self.run_import()
+        self.assertFalse(Food.objects.exists())
+
+    def test_niacin_is_imported_although_ciqual_has_no_niacin_equivalents(self):
+        self.run_import()
+        niacin = FoodNutrient.objects.get(food__ciqual_code=20009, nutrient__code="niacin")
+        self.assertEqual(niacin.nutrient.unit, Nutrient.Unit.MG_NE)
+        self.assertEqual(niacin.amount_per_100g, Decimal("1.5"))
 
     def test_renamed_column_stops_the_import(self):
         header = [name.replace("Iron", "Fe") for name in HEADER]

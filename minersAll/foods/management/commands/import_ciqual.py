@@ -16,14 +16,18 @@ GROUP_LEVELS = (
     ("alim_ssssgrp_code", "alim_ssssgrp_nom_eng"),
 )
 
-
 NUTRIENT_COLUMNS = {
     "calcium": ("Calcium (mg 100g)", Nutrient.Unit.MG),
     "copper": ("Copper (mg 100g)", Nutrient.Unit.MG),
+    "folate": (
+        "Vitamin B9 or total folates, dietary folate equivalents, DFE (µg 100g)",
+        Nutrient.Unit.UG_DFE,
+    ),
     "iodine": ("Iodine (µg 100g)", Nutrient.Unit.UG),
     "iron": ("Iron (mg 100g)", Nutrient.Unit.MG),
     "magnesium": ("Magnesium (mg 100g)", Nutrient.Unit.MG),
     "manganese": ("Manganese (mg 100g)", Nutrient.Unit.MG),
+    "niacin": ("Vitamin B3 or Niacin (mg 100g)", Nutrient.Unit.MG),
     "phosphorus": ("Phosphorus (mg 100g)", Nutrient.Unit.MG),
     "potassium": ("Potassium (mg 100g)", Nutrient.Unit.MG),
     "riboflavin": ("Vitamin B2 or Riboflavin (mg 100g)", Nutrient.Unit.MG),
@@ -35,6 +39,15 @@ NUTRIENT_COLUMNS = {
     "vitamin_c": ("Vitamin C (mg 100g)", Nutrient.Unit.MG),
     "vitamin_e": ("Vitamin E (mg 100g)", Nutrient.Unit.MG),
     "zinc": ("Zinc (mg 100g)", Nutrient.Unit.MG),
+}
+
+# Unit differences accepted on purpose, as (CIQUAL unit, our unit). Every other
+# difference stops the import.
+# Niacin: CIQUAL gives niacin only (mg); our target is in niacin equivalents
+# (mg NE = niacin + tryptophan / 60). CIQUAL has no tryptophan, so the imported
+# values are a lower bound of the real NE.
+ACCEPTED_UNIT_DIFFERENCES = {
+    "niacin": (Nutrient.Unit.MG, Nutrient.Unit.MG_NE),
 }
 
 
@@ -85,7 +98,8 @@ class Command(BaseCommand):
         nutrients = {}
         for nutrient in Nutrient.objects.filter(code__in=NUTRIENT_COLUMNS):
             column, unit = NUTRIENT_COLUMNS[nutrient.code]
-            if nutrient.unit != unit:
+            accepted = ACCEPTED_UNIT_DIFFERENCES.get(nutrient.code) == (unit, nutrient.unit)
+            if nutrient.unit != unit and not accepted:
                 raise CommandError(
                     f"{nutrient} is stored in {nutrient.unit}, but CIQUAL gives it in {unit}."
                 )

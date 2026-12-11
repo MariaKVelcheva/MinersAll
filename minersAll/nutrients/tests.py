@@ -188,6 +188,8 @@ class SeedDataTests(TestCase):
         cls.vitamin_b6 = Nutrient.objects.get(code="vitamin_b6")
         cls.vitamin_b12 = Nutrient.objects.get(code="vitamin_b12")
         cls.vitamin_e = Nutrient.objects.get(code="vitamin_e")
+        cls.niacin = Nutrient.objects.get(code="niacin")
+        cls.folate = Nutrient.objects.get(code="folate")
 
     def amount(self, user, nutrient):
         return NutrientRequirement.objects.for_user(user, nutrient).amount
@@ -390,6 +392,43 @@ class SeedDataTests(TestCase):
         self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.vitamin_e), Decimal("11"))
         self.assertEqual(self.limit(make_user(age=16), self.vitamin_e), Decimal("260"))
         self.assertEqual(self.limit(make_user(), self.vitamin_e), Decimal("300"))
+        self.assertEqual(UpperLimit.objects.for_user(make_user(), self.vitamin_e).source.year, 2024)
+
+    def test_niacin_is_per_mj_of_energy(self):
+        user = make_user(sex="F")
+        requirement = NutrientRequirement.objects.for_user(user, self.niacin)
+        self.assertEqual(requirement.amount, Decimal("1.6"))
+        self.assertEqual(requirement.basis, NutrientRequirement.Basis.PER_MJ)
+        energy = EnergyRequirement.objects.mj_for_user(user)
+        self.assertEqual(requirement.daily_amount(user), (Decimal("1.6") * energy).quantize(Decimal("0.01")))
+
+    def test_niacin_limits_cover_one_form_each(self):
+        limits = UpperLimit.objects.filter(nutrient=self.niacin, age_min=18)
+        self.assertEqual(
+            {(limit.form_note, limit.amount) for limit in limits},
+            {("nicotinic acid", Decimal("10")), ("nicotinamide", Decimal("900"))},
+        )
+        self.assertTrue(all(limit.applies_to == UpperLimit.AppliesTo.FORM for limit in limits))
+        self.assertEqual(self.limit(make_user(), self.niacin), Decimal("10"))
+
+    def test_folate_targets(self):
+        for user in (make_user(age=16, sex="M"), make_user(sex="F"), make_user(age=60, conditions=[Condition.POSTMENOPAUSAL])):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.amount(user, self.folate), Decimal("330"))
+        pregnant = NutrientRequirement.objects.for_user(make_user(conditions=[Condition.PREGNANT]), self.folate)
+        self.assertEqual(pregnant.amount, Decimal("600"))
+        self.assertEqual(pregnant.value_type, NutrientRequirement.ValueType.AI)
+        self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.folate), Decimal("500"))
+
+    def test_folate_limit_only_covers_added_forms(self):
+        limit = UpperLimit.objects.for_user(make_user(), self.folate)
+        self.assertEqual(limit.amount, Decimal("1000"))
+        self.assertEqual(limit.applies_to, UpperLimit.AppliesTo.ADDED)
+        self.assertEqual(self.limit(make_user(age=16), self.folate), Decimal("800"))
+
+
+
+
 
 
 

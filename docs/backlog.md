@@ -21,7 +21,6 @@ Tick items off (`- [x]`) or delete them when done.
 
 - [ ] Energy in pregnancy and breastfeeding: per-MJ targets (thiamin, niacin) use the energy need of a non-pregnant woman. Add EFSA's energy increments.
 - [ ] Vitamin E: check in the CIQUAL documentation whether "Vitamin E" is alpha-tocopherol (EFSA's AI) or alpha-tocopherol equivalents.
-- [ ] Vitamin E UL: the overview table still says "review ongoing", but EFSA's DRV page lists a revised vitamin E UL opinion (August 2024). Check the 2024 opinion and update the seeded values if they changed.
 - [ ] Supplements step: form-specific and added-only limits (magnesium, niacin, folic acid); niacin UL in pregnancy (SCF: inadequate data, adult rows applied for now).
 - [ ] Squash the nutrient migrations before deployment.
 - [ ] Summary uses today's age for past days (known shortcut, from the handoff).
@@ -54,3 +53,6 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] Form-specific limits: nicotinic acid's UL is 90 times lower than nicotinamide's.
 - [ ] Per-MJ targets: why thiamin and niacin depend on how much energy you need.
 - [ ] Vitamin E: EFSA counts alpha-tocopherol only.
+- [ ] Folate: dietary folate equivalents, and why folic acid counts 1.7 times (absorbed better than natural folate).
+The pregnancy target is an AI, not a PRI.
+- Vitamin E UL cites EFSA's 2024 opinion, which kept the SCF values (changed by a new migration, 0017, not by editing 0014).
