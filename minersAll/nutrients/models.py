@@ -59,6 +59,19 @@ class Nutrient(models.Model):
     )
     display_order = models.PositiveSmallIntegerField(_("display order"), default=0)
 
+    component_of = models.ForeignKey(
+        "self",
+        verbose_name=_("component of"),
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="components",
+        help_text=_(
+            "Part of another nutrient, tracked only to check a limit "
+            "(e.g. retinol in vitamin A). Never shown on its own."
+        ),
+    )
+
     class Meta:
         ordering = ["kind", "display_order", "name"]
         verbose_name = _("nutrient")
@@ -205,11 +218,22 @@ class UpperLimit(PopulationGroup):
         choices=AppliesTo.choices,
         default=AppliesTo.ALL,
     )
+
     form_note = models.CharField(
         _("form"),
         max_length=100,
         blank=True,
         help_text=_("Which form the limit covers, e.g. preformed retinol or folic acid."),
+    )
+
+    measured_on = models.ForeignKey(
+        Nutrient,
+        verbose_name=_("measured on"),
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Compare the limit with this component's intake instead of the nutrient's total."),
     )
 
     objects = UpperLimitQuerySet.as_manager()

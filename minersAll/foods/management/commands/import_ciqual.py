@@ -34,11 +34,17 @@ NUTRIENT_COLUMNS = {
     "selenium": ("Selenium (µg 100g)", Nutrient.Unit.UG),
     "sodium": ("Sodium (mg 100g)", Nutrient.Unit.MG),
     "thiamin": ("Vitamin B1 or Thiamin (mg 100g)", Nutrient.Unit.MG),
+    "retinol": ("Retinol (µg 100g)", Nutrient.Unit.UG),
+    "vitamin_a": ("Vitamin A activity, retinol equivalent (µg 100mg)", Nutrient.Unit.UG_RE),
     "vitamin_b12": ("Vitamin B12 (µg 100g)", Nutrient.Unit.UG),
     "vitamin_b6": ("Vitamin B6 (mg 100g)", Nutrient.Unit.MG),
     "vitamin_c": ("Vitamin C (mg 100g)", Nutrient.Unit.MG),
     "vitamin_e": ("Vitamin E (mg 100g)", Nutrient.Unit.MG),
     "zinc": ("Zinc (mg 100g)", Nutrient.Unit.MG),
+    "pantothenic_acid": ("Vitamin B5 or Pantothenic acid (mg 100g)", Nutrient.Unit.MG),
+    "vitamin_k": ("Vitamin K1 (µg 100g)", Nutrient.Unit.UG),
+    "vitamin_d": ("Vitamin D (µg 100g)", Nutrient.Unit.UG),
+
 }
 
 # Unit differences accepted on purpose, as (CIQUAL unit, our unit). Every other

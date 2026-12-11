@@ -138,6 +138,36 @@ class DailySummaryTests(TestCase):
         self.log(self.lentils, "1")
         self.assertEqual(self.total_for(sodium).status, NutrientTotal.OVER)
 
+    def add_vitamin_a(self, food, total_re, retinol):
+        vitamin_a = Nutrient.objects.get(code="vitamin_a")
+        FoodNutrient.objects.create(food=food, nutrient=vitamin_a, amount_per_100g=Decimal(total_re))
+        FoodNutrient.objects.create(
+            food=food, nutrient=Nutrient.objects.get(code="retinol"), amount_per_100g=Decimal(retinol),
+        )
+        return vitamin_a
+
+    def test_vitamin_a_goes_over_when_retinol_passes_the_limit(self):
+        vitamin_a = self.add_vitamin_a(self.lentils, total_re="1000", retinol="1000")
+        self.log(self.lentils, "300")
+        total = self.total_for(vitamin_a)
+        self.assertEqual(total.limited_amount, Decimal("3000"))
+        self.assertEqual(total.status, NutrientTotal.IN_RANGE)
+        self.log(self.lentils, "1")
+        self.assertEqual(self.total_for(vitamin_a).status, NutrientTotal.OVER)
+
+    def test_vitamin_a_from_carotenoids_alone_never_goes_over(self):
+        vitamin_a = self.add_vitamin_a(self.carrot, total_re="1000", retinol="0")
+        self.log(self.carrot, "1000")
+        total = self.total_for(vitamin_a)
+        self.assertGreater(total.amount, total.limit.amount)
+        self.assertEqual(total.limited_amount, Decimal("0"))
+        self.assertEqual(total.status, NutrientTotal.IN_RANGE)
+
+    def test_components_get_no_tile(self):
+        codes = {total.nutrient.code for total in daily_summary(self.user, TODAY)}
+        self.assertIn("vitamin_a", codes)
+        self.assertNotIn("retinol", codes)
+
     def count_summary_queries(self):
         with CaptureQueriesContext(connection) as queries:
             daily_summary(self.user, TODAY)

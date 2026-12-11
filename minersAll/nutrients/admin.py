@@ -16,12 +16,13 @@ class NutrientRequirementInline(admin.TabularInline):
 
 class UpperLimitInline(admin.TabularInline):
     model = UpperLimit
+    fk_name = "nutrient"
     extra = 0
 
 
 @admin.register(Nutrient)
 class NutrientAdmin(admin.ModelAdmin):
-    list_display = ("name", "symbol", "kind", "unit", "atomic_number")
+    list_display = ("name", "symbol", "kind", "unit", "atomic_number", "component_of")
     list_filter = ("kind",)
     search_fields = ("name", "code", "symbol")
     prepopulated_fields = {"code": ("name",)}

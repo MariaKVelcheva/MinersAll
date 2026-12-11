@@ -190,6 +190,10 @@ class SeedDataTests(TestCase):
         cls.vitamin_e = Nutrient.objects.get(code="vitamin_e")
         cls.niacin = Nutrient.objects.get(code="niacin")
         cls.folate = Nutrient.objects.get(code="folate")
+        cls.vitamin_a = Nutrient.objects.get(code="vitamin_a")
+        cls.vitamin_k = Nutrient.objects.get(code="vitamin_k")
+        cls.pantothenic_acid = Nutrient.objects.get(code="pantothenic_acid")
+        cls.vitamin_d = Nutrient.objects.get(code="vitamin_d")
 
     def amount(self, user, nutrient):
         return NutrientRequirement.objects.for_user(user, nutrient).amount
@@ -426,11 +430,51 @@ class SeedDataTests(TestCase):
         self.assertEqual(limit.applies_to, UpperLimit.AppliesTo.ADDED)
         self.assertEqual(self.limit(make_user(age=16), self.folate), Decimal("800"))
 
+    def test_vitamin_a_targets(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="M"), self.vitamin_a), Decimal("750"))
+        self.assertEqual(self.amount(make_user(sex="F"), self.vitamin_a), Decimal("650"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.PREGNANT]), self.vitamin_a), Decimal("700"))
+        self.assertEqual(self.amount(make_user(conditions=[Condition.BREASTFEEDING]), self.vitamin_a), Decimal("1300"))
 
+    def test_vitamin_a_limit_is_measured_on_retinol(self):
+        limit = UpperLimit.objects.for_user(make_user(), self.vitamin_a)
+        self.assertEqual(limit.amount, Decimal("3000"))
+        self.assertEqual(limit.measured_on.code, "retinol")
+        self.assertEqual(limit.measured_on.component_of, self.vitamin_a)
+        self.assertEqual(self.limit(make_user(age=16), self.vitamin_a), Decimal("2600"))
 
+    def test_vitamin_a_limit_is_the_same_after_menopause_and_in_pregnancy(self):
+        for condition in (Condition.POSTMENOPAUSAL, Condition.PREGNANT):
+            with self.subTest(condition=condition):
+                user = make_user(age=55, conditions=[condition])
+                self.assertEqual(self.limit(user, self.vitamin_a), Decimal("3000"))
 
+    def test_vitamin_k(self):
+        self.assertEqual(self.amount(make_user(age=16, sex="F"), self.vitamin_k), Decimal("65"))
+        for user in (make_user(sex="M"), make_user(conditions=[Condition.BREASTFEEDING])):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.amount(user, self.vitamin_k), Decimal("70"))
+        self.assertIsNone(self.limit(make_user(), self.vitamin_k))
 
+    def test_pantothenic_acid(self):
+        for user in (make_user(age=16, sex="M"), make_user(sex="F"), make_user(conditions=[Condition.PREGNANT])):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.amount(user, self.pantothenic_acid), Decimal("5"))
+        breastfeeding = make_user(conditions=[Condition.BREASTFEEDING])
+        self.assertEqual(self.amount(breastfeeding, self.pantothenic_acid), Decimal("7"))
+        self.assertIsNone(self.limit(make_user(), self.pantothenic_acid))
 
+    def test_vitamin_d_is_the_same_for_everyone_from_11(self):
+        users = (
+            make_user(age=16, sex="M"),
+            make_user(sex="F"),
+            make_user(conditions=[Condition.PREGNANT]),
+            make_user(conditions=[Condition.BREASTFEEDING]),
+        )
+        for user in users:
+            with self.subTest(user=user.username):
+                self.assertEqual(self.amount(user, self.vitamin_d), Decimal("15"))
+                self.assertEqual(self.limit(user, self.vitamin_d), Decimal("100"))
 
 
 

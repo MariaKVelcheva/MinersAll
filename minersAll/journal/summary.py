@@ -22,13 +22,17 @@ class NutrientTotal:
     logged: bool
     below_detection: bool
     missing_data: bool
+    # The amount the limit is compared with: the total for limits on all sources,
+    # a component's amount for limits measured on it (retinol for vitamin A),
+    # None when food can't be checked against the limit (added forms only).
+    limited_amount: Decimal | None = None
 
     @property
     def is_over_limit(self):
         return (
             self.limit is not None
-            and self.limit.applies_to == UpperLimit.AppliesTo.ALL
-            and self.amount > self.limit.amount
+            and self.limited_amount is not None
+            and self.limited_amount > self.limit.amount
         )
 
     @property
@@ -64,7 +68,7 @@ def daily_summary(user, day):
     limits = UpperLimit.objects.by_nutrient_for_user(user)
     mj_per_day = EnergyRequirement.objects.mj_for_user(user)
 
-    totals = []
+    totals = {}
     for nutrient in Nutrient.objects.all():
         amount = Decimal("0")
         below_detection = False
@@ -80,7 +84,7 @@ def daily_summary(user, day):
                 amount += value.amount_per_100g * log.grams / HUNDRED
 
         requirement = requirements.get(nutrient.id)
-        totals.append(NutrientTotal(
+        totals[nutrient.id] = NutrientTotal(
             nutrient=nutrient,
             amount=amount,
             target=requirement.amount_for_energy(mj_per_day) if requirement else None,
@@ -88,6 +92,22 @@ def daily_summary(user, day):
             logged=bool(logs),
             below_detection=below_detection,
             missing_data=missing_data,
-        ))
-    return totals
+        )
+
+    for total in totals.values():
+        total.limited_amount = limited_amount(total, totals)
+
+    # Components (retinol) are only there to check a limit: they get no tile.
+    return [total for total in totals.values() if total.nutrient.component_of_id is None]
+
+
+def limited_amount(total, totals):
+    limit = total.limit
+    if limit is None:
+        return None
+    if limit.measured_on_id is not None:
+        return totals[limit.measured_on_id].amount
+    if limit.applies_to == UpperLimit.AppliesTo.ALL:
+        return total.amount
+    return None
 

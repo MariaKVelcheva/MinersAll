@@ -16,6 +16,9 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] Show whether a target is a PRI, an AI or a safe and adequate intake.
 - [ ] "—" in the limit column means different things: no data to set a UL (most), or no defined adverse effects (B12).
 - [ ] "No target" tiles should say why: over 79, or very active teenager (from the handoff).
+- [ ] Vitamin A: show the retinol amount next to the UL (the limit is checked on retinol, not on the RE total shown in the row). `NutrientTotal.limited_amount` already holds it.
+- [ ] Vitamin D: note on the tile or in the readings that the target assumes little sun exposure (the need from food is lower with sun, or even zero).
+- 
 
 ## Logic and data
 
@@ -25,7 +28,8 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] Squash the nutrient migrations before deployment.
 - [ ] Summary uses today's age for past days (known shortcut, from the handoff).
 - [ ] Optional: niacin estimate from protein as a second, clearly labelled reading (tryptophan ≈ 1% of protein is a textbook estimate, not an official value).
-
+- [ ] Biotin: CIQUAL has no biotin column. Not seeded (a tile with no data, ever, would only be noise). EFSA AIs are ready if a sourced dataset turns up: 35 µg (15–17), 40 µg (adults, pregnancy), 45 µg (lactation).
+- 
 ## Decisions taken (for the README later)
 
 - Pregnancy and breastfeeding rows start at 18: EFSA lists them next to the adult values. Pregnant or breastfeeding teenagers get the teen values.
@@ -35,7 +39,8 @@ Tick items off (`- [x]`) or delete them when done.
 - Sodium: 2.0 g/day is seeded twice, as target and as limit (safe and adequate intake). Salt is not imported; it is calculated from sodium.
 - Chloride is not tracked: it comes almost entirely with sodium.
 - Niacin: CIQUAL has no tryptophan, so food niacin is a lower bound of niacin equivalents. Accepted on purpose in `ACCEPTED_UNIT_DIFFERENCES`.
-
+- Vitamin A uses CIQUAL's "vitamin A activity" column, which follows EFSA's RE definition. The UL covers preformed vitamin A only, so retinol is imported as a hidden component (`Nutrient.component_of`) and the limit is measured on it (`UpperLimit.measured_on`).
+- 
 ## Science gems
 
 - [ ] Zinc and phytate: why plant-heavy diets need more zinc.
@@ -55,4 +60,9 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] Vitamin E: EFSA counts alpha-tocopherol only.
 - [ ] Folate: dietary folate equivalents, and why folic acid counts 1.7 times (absorbed better than natural folate).
 The pregnancy target is an AI, not a PRI.
-- Vitamin E UL cites EFSA's 2024 opinion, which kept the SCF values (changed by a new migration, 0017, not by editing 0014).
+- [ ] Vitamin E UL cites EFSA's 2024 opinion, which kept the SCF values (changed by a new migration, 0017, not by editing 0014).
+- [ ] Vitamin A: carotenoids (carrots) vs preformed vitamin A (liver); why only preformed counts for the UL; EFSA's 2024 UL also covers postmenopausal women (the SCF had advised 1500 µg).
+- [ ] Biotin: CIQUAL has no biotin column. Not seeded (a tile with no data, ever, would only be noise). EFSA AIs are ready if a sourced dataset turns up: 35 µg (15–17), 40 µg (adults, pregnancy), 45 µg (lactation).
+- [ ] Vitamin D: the only vitamin the skin makes; EFSA's AI assumes almost none is made, which is why it's the same for everyone from 11 years.
+- [ ] Biotin (B7): why there is no tile. EFSA has a target (40 µg/day for adults), but CIQUAL doesn't measure biotin, so the app can't track it. Find a sourced fact on biotin in food for the gem itself before writing it.
+- 
