@@ -29,7 +29,13 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] Summary uses today's age for past days (known shortcut, from the handoff).
 - [ ] Optional: niacin estimate from protein as a second, clearly labelled reading (tryptophan ≈ 1% of protein is a textbook estimate, not an official value).
 - [ ] Biotin: CIQUAL has no biotin column. Not seeded (a tile with no data, ever, would only be noise). EFSA AIs are ready if a sourced dataset turns up: 35 µg (15–17), 40 µg (adults, pregnancy), 45 µg (lactation).
-- 
+- [ ] Personal energy adjustment: `extra_energy_kcal` on the user (0 to 1000 kcal, increases only: thiamin and niacin depend on energy *used*, not energy eaten). Show the breakdown: EFSA base + EFSA condition increment + personal extra.
+
+## Roadmap additions
+
+- [ ] Macronutrients and energy (after front end and supplements): CIQUAL has energy, protein, fat, carbohydrates, sugars and fibre. Design questions: EFSA's macro targets are ranges in % of energy; protein is per kg of body weight (not stored); a visible calorie figure must never reward eating less.
+
+
 ## Decisions taken (for the README later)
 
 - Pregnancy and breastfeeding rows start at 18: EFSA lists them next to the adult values. Pregnant or breastfeeding teenagers get the teen values.
@@ -40,7 +46,8 @@ Tick items off (`- [x]`) or delete them when done.
 - Chloride is not tracked: it comes almost entirely with sodium.
 - Niacin: CIQUAL has no tryptophan, so food niacin is a lower bound of niacin equivalents. Accepted on purpose in `ACCEPTED_UNIT_DIFFERENCES`.
 - Vitamin A uses CIQUAL's "vitamin A activity" column, which follows EFSA's RE definition. The UL covers preformed vitamin A only, so retinol is imported as a hidden component (`Nutrient.component_of`) and the limit is measured on it (`UpperLimit.measured_on`).
-- 
+- Pregnancy and breastfeeding add energy (`EnergyIncrement`, EFSA 2013): +2.1 MJ/day for both. Pregnancy uses the third-trimester value because the app does not know the trimester (too high is safer than too low for a target). With two increments, the higher one applies, not both.
+
 ## Science gems
 
 - [ ] Zinc and phytate: why plant-heavy diets need more zinc.
@@ -65,4 +72,4 @@ The pregnancy target is an AI, not a PRI.
 - [ ] Biotin: CIQUAL has no biotin column. Not seeded (a tile with no data, ever, would only be noise). EFSA AIs are ready if a sourced dataset turns up: 35 µg (15–17), 40 µg (adults, pregnancy), 45 µg (lactation).
 - [ ] Vitamin D: the only vitamin the skin makes; EFSA's AI assumes almost none is made, which is why it's the same for everyone from 11 years.
 - [ ] Biotin (B7): why there is no tile. EFSA has a target (40 µg/day for adults), but CIQUAL doesn't measure biotin, so the app can't track it. Find a sourced fact on biotin in food for the gem itself before writing it.
-- 
+- [ ] Energy in pregnancy: EFSA's extra need is small at first (70 kcal/day) and grows to 500 kcal/day in the third trimester; why thiamin and niacin targets grow with it.

@@ -261,3 +261,34 @@ class EnergyRequirement(PopulationGroup):
     def __str__(self):
         return f"{self.sex or '*'} {self.age_range}, PAL {self.pal}: {self.mj_per_day} MJ"
 
+
+class EnergyIncrement(models.Model):
+    """Extra energy a condition adds to the base energy requirement."""
+
+    condition = models.OneToOneField(
+        "accounts.Condition",
+        verbose_name=_("condition"),
+        on_delete=models.CASCADE,
+        related_name="energy_increment",
+    )
+    mj_per_day = models.DecimalField(_("extra MJ per day"), max_digits=4, decimal_places=2)
+    note = models.CharField(
+        _("note"),
+        max_length=200,
+        blank=True,
+        help_text=_("Which situation the value covers, e.g. third trimester."),
+    )
+    source = models.ForeignKey(
+        Source,
+        verbose_name=_("source"),
+        on_delete=models.PROTECT,
+        related_name="energy_increments",
+    )
+
+    class Meta:
+        verbose_name = _("energy increment")
+        verbose_name_plural = _("energy increments")
+
+    def __str__(self):
+        return f"{self.condition}: +{self.mj_per_day} MJ"
+

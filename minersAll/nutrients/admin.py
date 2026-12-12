@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from minersAll.nutrients.models import (
+    EnergyIncrement,
     EnergyRequirement,
     Nutrient,
     NutrientRequirement,
@@ -39,4 +40,9 @@ class SourceAdmin(admin.ModelAdmin):
 class EnergyRequirementAdmin(admin.ModelAdmin):
     list_display = ("sex", "age_range", "pal", "mj_per_day")
     list_filter = ("sex", "pal")
+
+
+@admin.register(EnergyIncrement)
+class EnergyIncrementAdmin(admin.ModelAdmin):
+    list_display = ("condition", "mj_per_day", "note")
 

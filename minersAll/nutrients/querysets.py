@@ -1,5 +1,7 @@
+from decimal import Decimal
+
 from django.db import models
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, IntegerField, Max, Q, Value, When
 
 
 class PopulationQuerySet(models.QuerySet):
@@ -15,12 +17,6 @@ class PopulationQuerySet(models.QuerySet):
 
 class ConditionalQuerySet(PopulationQuerySet):
     def ranked_for(self, user, prefer):
-        """Every row that applies to the user, best first within each nutrient.
-
-        Order: condition rows before general rows (a condition row replaces the
-        general one), then by `prefer` ("-amount" = highest first, "amount" =
-        lowest first) to choose between two matching conditions.
-        """
         return (
             self.for_age_and_sex(user.age, user.sex)
             .filter(Q(condition__isnull=True) | Q(condition__in=user.conditions.all()))
@@ -71,6 +67,15 @@ class EnergyQuerySet(PopulationQuerySet):
             .filter(pal=user.physical_activity_level)
             .first()
         )
-        return row.mj_per_day if row else None
+        if row is None:
+            return None
+        return row.mj_per_day + self.increment_for(user)
 
-    
+    def increment_for(self, user):
+        from minersAll.nutrients.models import EnergyIncrement
+
+        increment = EnergyIncrement.objects.filter(
+            condition__in=user.conditions.all(),
+        ).aggregate(highest=Max("mj_per_day"))["highest"]
+        return increment or Decimal("0")
+

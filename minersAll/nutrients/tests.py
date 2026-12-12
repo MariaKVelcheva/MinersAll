@@ -231,6 +231,38 @@ class SeedDataTests(TestCase):
                 requirement = NutrientRequirement.objects.for_user(user, self.thiamin)
                 self.assertIsNone(requirement.daily_amount(user))
 
+    def test_pregnancy_and_breastfeeding_add_energy(self):
+        base = EnergyRequirement.objects.mj_for_user(make_user(age=34, sex="F", activity_level="moderate"))
+        for condition in (Condition.PREGNANT, Condition.BREASTFEEDING):
+            with self.subTest(condition=condition):
+                user = make_user(age=34, sex="F", activity_level="moderate", conditions=[condition])
+                self.assertEqual(EnergyRequirement.objects.mj_for_user(user), base + Decimal("2.1"))
+
+    def test_two_energy_increments_are_not_added_together(self):
+        base = EnergyRequirement.objects.mj_for_user(make_user(age=34, sex="F", activity_level="moderate"))
+        both = make_user(
+            age=34, sex="F", activity_level="moderate",
+            conditions=[Condition.PREGNANT, Condition.BREASTFEEDING],
+        )
+        self.assertEqual(EnergyRequirement.objects.mj_for_user(both), base + Decimal("2.1"))
+
+    def test_menopause_adds_no_energy(self):
+        user = make_user(age=60, sex="F", activity_level="moderate")
+        postmenopausal = make_user(age=60, sex="F", activity_level="moderate", conditions=[Condition.POSTMENOPAUSAL])
+        self.assertEqual(
+            EnergyRequirement.objects.mj_for_user(postmenopausal),
+            EnergyRequirement.objects.mj_for_user(user),
+        )
+
+    def test_per_mj_targets_rise_in_pregnancy(self):
+        pregnant = make_user(age=34, sex="F", activity_level="moderate", conditions=[Condition.PREGNANT])
+        requirement = NutrientRequirement.objects.for_user(pregnant, self.thiamin)
+        self.assertEqual(requirement.daily_amount(pregnant), Decimal("1.08"))
+
+    def test_an_increment_does_not_invent_a_missing_energy_value(self):
+        very_active_pregnant_teen = make_user(age=17, activity_level="very_active", conditions=[Condition.PREGNANT])
+        self.assertIsNone(EnergyRequirement.objects.mj_for_user(very_active_pregnant_teen))
+
     def test_zinc_for_adults_uses_the_600_mg_phytate_level(self):
         self.assertEqual(self.amount(make_user(sex="F"), self.zinc), Decimal("9.3"))
         self.assertEqual(self.amount(make_user(sex="M"), self.zinc), Decimal("11.7"))
