@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import models
@@ -60,16 +61,39 @@ class UpperLimitQuerySet(ConditionalQuerySet):
         return self.best_by_nutrient(user, self.PREFER)
 
 
+KJ_PER_KCAL = Decimal("4.184")
+
+
+@dataclass(frozen=True)
+class EnergyBreakdown:
+    base: Decimal
+    condition: Decimal
+    personal: Decimal
+
+    @property
+    def total(self):
+        return self.base + self.condition + self.personal
+
+
 class EnergyQuerySet(PopulationQuerySet):
-    def mj_for_user(self, user):
+    def breakdown_for(self, user):
         row = (
             self.for_age_and_sex(user.age, user.sex)
             .filter(pal=user.physical_activity_level)
             .first()
         )
+
         if row is None:
             return None
-        return row.mj_per_day + self.increment_for(user)
+        return EnergyBreakdown(
+            base=row.mj_per_day,
+            condition=self.increment_for(user),
+            personal=(user.extra_energy_kcal * KJ_PER_KCAL / 1000).quantize(Decimal("0.01")),
+        )
+
+    def mj_for_user(self, user):
+        breakdown = self.breakdown_for(user)
+        return breakdown.total if breakdown else None
 
     def increment_for(self, user):
         from minersAll.nutrients.models import EnergyIncrement

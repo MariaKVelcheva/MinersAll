@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.utils.translation import gettext_lazy as _
 
-from minersAll.accounts.models import Condition, HealthUser, Sex
+from minersAll.accounts.models import MAX_EXTRA_ENERGY_KCAL, Condition, HealthUser, Sex
 
 
 class SignUpForm(UserCreationForm):
@@ -22,6 +22,7 @@ class OnboardingForm(forms.ModelForm):
             "date_of_birth",
             "sex",
             "activity_level",
+            "extra_energy_kcal",
             "conditions",
             "unit_preference",
             "show_high_gi_warnings",
@@ -30,6 +31,7 @@ class OnboardingForm(forms.ModelForm):
             "date_of_birth": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "sex": forms.RadioSelect,
             "activity_level": forms.RadioSelect,
+            "extra_energy_kcal": forms.NumberInput(attrs={"min": 0, "max": MAX_EXTRA_ENERGY_KCAL}),
             "conditions": forms.CheckboxSelectMultiple,
             "unit_preference": forms.RadioSelect,
         }
@@ -38,6 +40,7 @@ class OnboardingForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in self.REQUIRED_FIELDS:
             self.fields[name].required = True
+        self.fields["extra_energy_kcal"].required = False
         self.fields["sex"].choices = Sex.choices
         self.fields["activity_level"].choices = HealthUser.ActivityLevel.choices
 
@@ -52,6 +55,9 @@ class OnboardingForm(forms.ModelForm):
                 params={"age": self.MIN_AGE},
             )
         return date_of_birth
+
+    def clean_extra_energy_kcal(self):
+        return self.cleaned_data["extra_energy_kcal"] or 0
 
     def clean(self):
         cleaned_data = super().clean()

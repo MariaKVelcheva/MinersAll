@@ -18,6 +18,9 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] "No target" tiles should say why: over 79, or very active teenager (from the handoff).
 - [ ] Vitamin A: show the retinol amount next to the UL (the limit is checked on retinol, not on the RE total shown in the row). `NutrientTotal.limited_amount` already holds it.
 - [ ] Vitamin D: note on the tile or in the readings that the target assumes little sun exposure (the need from food is lower with sun, or even zero).
+- [ ] Day page: show the energy breakdown used for B1 and B3 (EFSA base + pregnancy or breastfeeding + personal extra), from `EnergyRequirement.objects.breakdown_for(user)`. Not on the profile page: `accounts` must not import `nutrients`.
+- [ ] Profile: the extra energy science note sits right under the help text with no spacing; check spacing in the form styles.
+- 
 - 
 
 ## Logic and data
@@ -29,11 +32,11 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] Summary uses today's age for past days (known shortcut, from the handoff).
 - [ ] Optional: niacin estimate from protein as a second, clearly labelled reading (tryptophan ≈ 1% of protein is a textbook estimate, not an official value).
 - [ ] Biotin: CIQUAL has no biotin column. Not seeded (a tile with no data, ever, would only be noise). EFSA AIs are ready if a sourced dataset turns up: 35 µg (15–17), 40 µg (adults, pregnancy), 45 µg (lactation).
-- [ ] Personal energy adjustment: `extra_energy_kcal` on the user (0 to 1000 kcal, increases only: thiamin and niacin depend on energy *used*, not energy eaten). Show the breakdown: EFSA base + EFSA condition increment + personal extra.
+
 
 ## Roadmap additions
 
-- [ ] Macronutrients and energy (after front end and supplements): CIQUAL has energy, protein, fat, carbohydrates, sugars and fibre. Design questions: EFSA's macro targets are ranges in % of energy; protein is per kg of body weight (not stored); a visible calorie figure must never reward eating less.
+- [ ] Macronutrients and energy (after front end and supplements): CIQUAL has energy, protein, fat, carbohydrates, sugars and fibre. Design questions: EFSA's macro targets are ranges in % of energy; protein is per kg of body weight (not stored); a visible calorie figure must never reward eating less.   When calories are added, update the extra energy science note ("Miner's All doesn't count calories").
 
 
 ## Decisions taken (for the README later)
@@ -47,7 +50,9 @@ Tick items off (`- [x]`) or delete them when done.
 - Niacin: CIQUAL has no tryptophan, so food niacin is a lower bound of niacin equivalents. Accepted on purpose in `ACCEPTED_UNIT_DIFFERENCES`.
 - Vitamin A uses CIQUAL's "vitamin A activity" column, which follows EFSA's RE definition. The UL covers preformed vitamin A only, so retinol is imported as a hidden component (`Nutrient.component_of`) and the limit is measured on it (`UpperLimit.measured_on`).
 - Pregnancy and breastfeeding add energy (`EnergyIncrement`, EFSA 2013): +2.1 MJ/day for both. Pregnancy uses the third-trimester value because the app does not know the trimester (too high is safer than too low for a target). With two increments, the higher one applies, not both.
-
+- [ ] Day page: show the energy breakdown used for B1 and B3 (EFSA base + pregnancy or breastfeeding + personal extra), from `EnergyRequirement.objects.breakdown_for(user)`. Not on the profile page: `accounts` must not import `nutrients`.
+- [ ] Profile: the extra energy science note sits right under the help text with no spacing; check spacing in the form styles.
+- 
 ## Science gems
 
 - [ ] Zinc and phytate: why plant-heavy diets need more zinc.

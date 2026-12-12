@@ -2,8 +2,11 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+
+MAX_EXTRA_ENERGY_KCAL = 1000
 
 
 class Sex(models.TextChoices):
@@ -106,6 +109,16 @@ class HealthUser(AbstractUser):
         related_name="users",
     )
 
+    extra_energy_kcal = models.PositiveSmallIntegerField(
+        _("extra energy (kcal per day)"),
+        default=0,
+        validators=[MaxValueValidator(MAX_EXTRA_ENERGY_KCAL)],
+        help_text=_(
+            "Optional. Only if you know you use more energy than your activity level "
+            "suggests. It raises your thiamin and niacin targets only. Leave 0 if unsure."
+        ),
+    )
+
     show_high_gi_warnings = models.BooleanField(
         _("show warnings for high glycemic index foods"),
         default=False,
@@ -114,6 +127,14 @@ class HealthUser(AbstractUser):
             "or want to limit blood sugar spikes."
         ),
     )
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(extra_energy_kcal__lte=MAX_EXTRA_ENERGY_KCAL),
+                name="accounts_healthuser_extra_energy_at_most_1000",
+            ),
+        ]
 
     def __str__(self):
         return self.username
@@ -142,4 +163,3 @@ class HealthUser(AbstractUser):
     @property
     def has_complete_profile(self):
         return bool(self.date_of_birth and self.sex and self.activity_level)
-

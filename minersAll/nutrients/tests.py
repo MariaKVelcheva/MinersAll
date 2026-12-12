@@ -263,6 +263,27 @@ class SeedDataTests(TestCase):
         very_active_pregnant_teen = make_user(age=17, activity_level="very_active", conditions=[Condition.PREGNANT])
         self.assertIsNone(EnergyRequirement.objects.mj_for_user(very_active_pregnant_teen))
 
+    def test_personal_extra_energy_is_added_in_mj(self):
+        user = make_user(age=34, sex="F", activity_level="moderate")
+        base = EnergyRequirement.objects.mj_for_user(user)
+        user.extra_energy_kcal = 500
+        self.assertEqual(EnergyRequirement.objects.mj_for_user(user), base + Decimal("2.09"))
+
+    def test_energy_breakdown_keeps_each_part_separate(self):
+        user = make_user(age=34, sex="F", activity_level="moderate", conditions=[Condition.PREGNANT])
+        user.extra_energy_kcal = 1000
+        breakdown = EnergyRequirement.objects.breakdown_for(user)
+        self.assertEqual(breakdown.condition, Decimal("2.1"))
+        self.assertEqual(breakdown.personal, Decimal("4.18"))
+        self.assertEqual(breakdown.total, breakdown.base + Decimal("2.1") + Decimal("4.18"))
+        self.assertEqual(EnergyRequirement.objects.mj_for_user(user), breakdown.total)
+
+    def test_extra_energy_does_not_invent_a_missing_energy_value(self):
+        very_active_teen = make_user(age=16, activity_level="very_active")
+        very_active_teen.extra_energy_kcal = 500
+        self.assertIsNone(EnergyRequirement.objects.breakdown_for(very_active_teen))
+        self.assertIsNone(EnergyRequirement.objects.mj_for_user(very_active_teen))
+
     def test_zinc_for_adults_uses_the_600_mg_phytate_level(self):
         self.assertEqual(self.amount(make_user(sex="F"), self.zinc), Decimal("9.3"))
         self.assertEqual(self.amount(make_user(sex="M"), self.zinc), Decimal("11.7"))

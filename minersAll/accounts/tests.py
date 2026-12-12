@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.middleware import SessionMiddleware
+from django.db import IntegrityError
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
@@ -11,7 +12,7 @@ from django.views import View
 
 from minersAll.accounts.forms import OnboardingForm
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
-from minersAll.accounts.models import Condition, HealthUser
+from minersAll.accounts.models import Condition, HealthUser, MAX_EXTRA_ENERGY_KCAL
 
 PASSWORD = "Graphite-Chalk-26"
 
@@ -59,6 +60,15 @@ class HealthUserModelTests(TestCase):
                 profile = {"date_of_birth": date(1992, 5, 5), "sex": "F", "activity_level": "moderate"}
                 profile[missing] = None if missing == "date_of_birth" else ""
                 self.assertFalse(HealthUser(**profile).has_complete_profile)
+
+    def test_extra_energy_defaults_to_zero(self):
+        self.assertEqual(make_user().extra_energy_kcal, 0)
+
+    def test_database_refuses_extra_energy_above_the_maximum(self):
+        user = make_user()
+        user.extra_energy_kcal = MAX_EXTRA_ENERGY_KCAL + 1
+        with self.assertRaises(IntegrityError):
+            user.save()
 
     def test_activity_level_maps_to_efsa_pal(self):
         self.assertEqual(HealthUser(activity_level="moderate").physical_activity_level, Decimal("1.6"))
@@ -129,6 +139,20 @@ class OnboardingFormTests(TestCase):
     def test_pregnant_and_breastfeeding_can_be_combined(self):
         form = self.make_form(conditions=[self.pregnant.pk, self.breastfeeding.pk])
         self.assertTrue(form.is_valid(), form.errors)
+
+    def test_extra_energy_is_optional_and_empty_means_zero(self):
+        form = self.make_form(extra_energy_kcal="")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["extra_energy_kcal"], 0)
+
+    def test_extra_energy_up_to_the_maximum_is_accepted(self):
+        form = self.make_form(extra_energy_kcal=str(MAX_EXTRA_ENERGY_KCAL))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_extra_energy_cannot_be_negative_or_above_the_maximum(self):
+        for value in ("-100", str(MAX_EXTRA_ENERGY_KCAL + 1)):
+            with self.subTest(value=value):
+                self.assertIn("extra_energy_kcal", self.make_form(extra_energy_kcal=value).errors)
 
 
 class AccountViewTests(TestCase):
