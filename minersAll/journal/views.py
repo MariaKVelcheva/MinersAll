@@ -13,6 +13,7 @@ from django.views.generic import TemplateView
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
 from minersAll.journal.forms import FoodLogForm
 from minersAll.journal.models import FoodLog
+from minersAll.journal.periodic import periodic_table
 from minersAll.journal.search import MIN_QUERY_LENGTH, search_foods
 from minersAll.journal.summary import daily_summary
 from minersAll.nutrients.models import Nutrient
@@ -36,10 +37,11 @@ def checked_day(day):
 
 def day_context(user, day):
     totals = daily_summary(user, day)
+    minerals = [total for total in totals if total.nutrient.kind == Nutrient.Kind.MINERAL]
     return {
         "day": day,
         "totals": totals,
-        "minerals": [total for total in totals if total.nutrient.kind == Nutrient.Kind.MINERAL],
+        "periodic": periodic_table(minerals),
         "vitamins": [total for total in totals if total.nutrient.kind == Nutrient.Kind.VITAMIN],
         "any_below_detection": any(total.below_detection for total in totals),
         "any_missing_data": any(total.missing_data for total in totals),

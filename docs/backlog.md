@@ -5,8 +5,8 @@ Tick items off (`- [x]`) or delete them when done.
 
 ## Front end (after all nutrients are in)
 
-- [ ] Tile layout: with all minerals and vitamins, the tile rows are wider than the readings table on desktop. Design for the final count (phone width already wraps well).
-- [ ] Legend says "Over the upper limit", which is wrong for sodium: its limit is a *safe and adequate intake*, not a UL.
+- [X] Tile layout: with all minerals and vitamins, the tile rows are wider than the readings table on desktop. Design for the final count (phone width already wraps well).
+- [X] Legend says "Over the upper limit", which is wrong for sodium: its limit is a *safe and adequate intake*, not a UL.
 - [ ] Form-specific limits (niacin) are shown in the nutrient's unit ("10 mg NE"). They are in plain mg of one form: show the form (`form_note`) and mg.
 - [ ] Unit labels are too long in the table ("mg NE (niacin equivalents)"). Short label in the table, long one in a tooltip or gem.
 - [ ] Round amounts by size: "516.05 mg", "9.30 mg" (from the handoff).

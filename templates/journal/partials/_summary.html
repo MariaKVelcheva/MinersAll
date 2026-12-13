@@ -3,13 +3,30 @@
     <div class="element-groups" aria-hidden="true">
         <div class="element-group">
             <p class="element-group__label">{% translate "Minerals" %}</p>
-            <div class="element-row">
-                {% for total in minerals %}{% include "journal/partials/_tile.html" %}{% endfor %}
+            <div class="periodic" style="--columns: {{ periodic.grid_columns }}">
+                <div class="periodic__row periodic__row--headers">
+                    <span class="periodic__label">{% translate "period" %}</span>
+                    {% for header in periodic.headers %}<span class="periodic__label periodic__label--group">{{ header }}</span>{% endfor %}
+                </div>
+                {% for row in periodic.rows %}
+                    <div class="periodic__row">
+                        <span class="periodic__label periodic__label--period">{{ row.period }}</span>
+                        {% for cell in row.cells %}
+                            {% if cell.kind == "tile" %}
+                                {% include "journal/partials/_tile.html" with total=cell.total %}
+                            {% elif cell.kind == "ghost" %}
+                                <span class="ghost-tile"><span class="ghost-tile__number">{{ cell.number }}</span><span class="ghost-tile__symbol">{{ cell.symbol }}</span></span>
+                            {% else %}
+                                <span class="periodic__{{ cell.kind }}"></span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
             </div>
         </div>
         <div class="element-group">
             <p class="element-group__label">{% translate "Vitamins" %}</p>
-            <div class="element-row">
+            <div class="element-row vitamin-band">
                 {% for total in vitamins %}{% include "journal/partials/_tile.html" with vitamin=True %}{% endfor %}
             </div>
         </div>
@@ -17,7 +34,7 @@
 
     <div class="legend" aria-hidden="true">
         <span class="legend__item legend__item--on">{% translate "Toward your target" %}</span>
-        <span class="legend__item legend__item--over">{% translate "Over the upper limit" %}</span>
+        <span class="legend__item legend__item--over">{% translate "Over the limit" %}</span>
         <span class="legend__item legend__item--empty">{% translate "Nothing logged" %}</span>
         <span class="legend__item legend__item--unknown">{% translate "No official target" %}</span>
     </div>
@@ -51,7 +68,7 @@
                         <td>
                             {% if total.limit %}
                                 {{ total.limit.amount|floatformat:"-2" }} {{ unit }}
-                                                                <span class="readings__muted">({% if total.limit.limit_type == "ul" %}{% translate "UL" %}{% else %}{{ total.limit.get_limit_type_display|lower }}{% endif %}{% if total.limit.applies_to != "all" %}, {{ total.limit.get_applies_to_display|lower }}{% endif %})</span>
+                                <span class="readings__muted">({% if total.limit.limit_type == "ul" %}{% translate "UL" %}{% else %}{{ total.limit.get_limit_type_display|lower }}{% endif %}{% if total.limit.applies_to != "all" %}, {{ total.limit.get_applies_to_display|lower }}{% endif %})</span>
                                 {% if total.status == "over" %}<strong class="readings__over">{% translate "over" %}</strong>{% endif %}
                             {% else %}
                                 <span class="readings__muted">—</span>

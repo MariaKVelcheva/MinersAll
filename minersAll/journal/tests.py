@@ -1,14 +1,16 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 from django.db import IntegrityError, connection
-from django.test import TestCase
+from django.test import TestCase, SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from minersAll.accounts.models import HealthUser
 from minersAll.foods.models import Food, FoodNutrient
 from minersAll.journal.models import FoodLog
+from minersAll.journal.periodic import periodic_table, position, element_at
 from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
 from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement
@@ -222,6 +224,17 @@ class JournalViewTests(TestCase):
         self.client.force_login(incomplete)
         self.assertRedirects(self.client.get(reverse("journal")), reverse("onboarding"))
 
+    def test_minerals_sit_in_a_periodic_table_with_ghost_elements(self):
+        response = self.client.get(reverse("journal"))
+        self.assertContains(response, 'class="periodic"')
+        self.assertContains(response, '<span class="ghost-tile__symbol">Cl</span>', html=False)
+
+    def test_each_tile_appears_once(self):
+        content = self.client.get(reverse("journal")).content.decode()
+        for nutrient in Nutrient.objects.filter(component_of=None):
+            with self.subTest(code=nutrient.code):
+                self.assertEqual(content.count(f'id="tile-{nutrient.code}"'), 1)
+
     def test_today_shows_a_tile_per_nutrient(self):
         response = self.client.get(reverse("journal"))
         for code in ("iron", "calcium", "thiamin"):
@@ -311,3 +324,56 @@ class SearchTests(TestCase):
     def test_very_short_queries_return_nothing(self):
         self.assertEqual(self.names("c"), [])
 
+
+def fake_totals(*atomic_numbers):
+    return [SimpleNamespace(nutrient=SimpleNamespace(atomic_number=number)) for number in atomic_numbers]
+
+
+class PeriodicTableTests(SimpleTestCase):
+
+    def test_positions_of_the_tracked_minerals(self):
+        expected = {
+            11: (3, 1), 12: (3, 2), 15: (3, 15), 19: (4, 1), 20: (4, 2), 25: (4, 7),
+            26: (4, 8), 29: (4, 11), 30: (4, 12), 34: (4, 16), 53: (5, 17),
+        }
+        for number, place in expected.items():
+            with self.subTest(number=number):
+                self.assertEqual(position(number), place)
+
+    def test_edges_of_the_table(self):
+        self.assertEqual(position(1), (1, 1))
+        self.assertEqual(position(2), (1, 18))
+        self.assertEqual(position(10), (2, 18))
+        self.assertEqual(position(54), (5, 18))
+        with self.assertRaises(ValueError):
+            position(55)
+
+    def test_no_element_in_the_d_block_of_period_3(self):
+        self.assertIsNone(element_at(3, 7))
+        self.assertEqual(element_at(4, 7), 25)
+
+    def test_only_used_groups_are_columns_with_gaps_between(self):
+        table = periodic_table(fake_totals(11, 12, 25, 26, 29, 30, 15, 34, 53))
+        self.assertEqual(table.columns, [1, 2, None, 7, 8, None, 11, 12, None, 15, 16, 17])
+        self.assertEqual(table.headers[2], "⋯")
+        self.assertEqual([row.period for row in table.rows], [3, 4, 5])
+
+    def test_cells_are_tiles_ghosts_blanks_or_gaps(self):
+        table = periodic_table(fake_totals(11, 12, 25, 26, 29, 30, 15, 34, 53))
+        period_3 = [cell.kind for cell in table.rows[0].cells]
+        self.assertEqual(period_3, ["tile", "tile", "gap", "blank", "blank", "gap", "blank", "blank", "gap", "tile", "ghost", "ghost"])
+        chlorine = table.rows[0].cells[-1]
+        self.assertEqual((chlorine.symbol, chlorine.number), ("Cl", 17))
+
+    def test_a_new_mineral_finds_its_place(self):
+        with_fluorine = periodic_table(fake_totals(9, 11))
+        self.assertEqual(with_fluorine.columns, [1, None, 17])
+        self.assertEqual([row.period for row in with_fluorine.rows], [2, 3])
+        self.assertEqual(with_fluorine.rows[0].cells[-1].kind, "tile")
+
+    def test_no_minerals_means_an_empty_table(self):
+        self.assertEqual(periodic_table([]).rows, [])
+
+    def test_grid_columns_has_a_track_per_column(self):
+        table = periodic_table(fake_totals(11, 12, 25))
+        self.assertEqual(table.grid_columns, "var(--period-col) var(--tile-size) var(--tile-size) var(--gap-col) var(--tile-size)")
