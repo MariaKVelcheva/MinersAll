@@ -1,8 +1,12 @@
 from decimal import Decimal, InvalidOperation
+from django.utils.translation import gettext_lazy as _
 
 from minersAll.foods.models import FoodNutrient
 
 MISSING = {"", "-"}
+LOWER_BOUNDS = {
+    "niacin": _("tryptophan not counted"),
+}
 TRACES = "traces"
 
 

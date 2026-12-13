@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n journal_tags %}
 <section id="day-summary" class="journal-section" {% if oob %}hx-swap-oob="true"{% endif %}>
     <div class="element-groups" aria-hidden="true">
         <div class="element-group">
@@ -51,28 +51,39 @@
         </thead>
         <tbody>
             {% for total in totals %}
-                {% with nutrient=total.nutrient unit=total.nutrient.get_unit_display %}
+                {% with nutrient=total.nutrient unit=total.nutrient.short_unit %}
                     <tr class="readings__row{% if total.status == 'over' %} readings__row--over{% endif %}">
                         <th scope="row">
                             <span class="readings__symbol">{{ nutrient.symbol }}</span> {{ nutrient.name }}
                         </th>
                         <td>
-                            {{ total.amount|floatformat:"-2" }} {{ unit }}
+                            {% if total.lower_bound and total.logged %}≥ {% endif %}{{ total.amount|amount }} <abbr title="{{ nutrient.get_unit_display }}">{{ unit }}</abbr>
                             {% if total.percent is not None %}<span class="readings__muted">({{ total.percent }}%)</span>{% endif %}
                             {% if total.below_detection %}<span class="readings__flag" title="{% translate 'Includes foods below the detection limit' %}">*</span>{% endif %}
                             {% if total.missing_data %}<span class="readings__flag" title="{% translate 'Includes foods without data' %}">†</span>{% endif %}
+                            {% if total.lower_bound and total.logged %}<span class="readings__note">{{ total.lower_bound_note }}</span>{% endif %}
+                            {% if total.salt_grams is not None and total.logged %}<span class="readings__note">≈ {{ total.salt_grams|amount }} g {% translate "salt" %}</span>{% endif %}
+                            {% if total.component and total.logged %}<span class="readings__note">{% blocktranslate with name=total.component.name|lower amount=total.limited_amount|amount unit=total.component.short_unit %}of which {{ name }} {{ amount }} {{ unit }}{% endblocktranslate %}</span>{% endif %}
                         </td>
                         <td>
-                            {% if total.target is not None %}{{ total.target|floatformat:"-2" }} {{ unit }}{% else %}<span class="readings__muted">{% translate "no official value" %}</span>{% endif %}
-                        </td>
-                        <td>
-                            {% if total.limit %}
-                                {{ total.limit.amount|floatformat:"-2" }} {{ unit }}
-                                <span class="readings__muted">({% if total.limit.limit_type == "ul" %}{% translate "UL" %}{% else %}{{ total.limit.get_limit_type_display|lower }}{% endif %}{% if total.limit.applies_to != "all" %}, {{ total.limit.get_applies_to_display|lower }}{% endif %})</span>
-                                {% if total.status == "over" %}<strong class="readings__over">{% translate "over" %}</strong>{% endif %}
+                            {% if total.target is not None %}
+                                {{ total.target|amount }} {{ unit }}
+                                {% if total.target_label %}<span class="readings__muted" title="{{ total.target_title }}">{{ total.target_label }}</span>{% endif %}
+                                {% if total.target_note %}<span class="readings__note">{{ total.target_note }}</span>{% endif %}
                             {% else %}
-                                <span class="readings__muted">—</span>
+                                <span class="readings__muted">{% translate "no official value" %}</span>
                             {% endif %}
+                        </td>
+                        <td>
+                            {% for limit in total.limit_rows %}
+                                <span class="readings__limit">
+                                    {{ limit.amount|amount }} {{ limit.unit }}{% if limit.subject %} {{ limit.subject }}{% endif %}
+                                    <span class="readings__muted">({{ limit.kind }}{% if limit.scope %}, {{ limit.scope }}{% endif %})</span>
+                                    {% if forloop.first and total.status == "over" %}<strong class="readings__over">{% translate "over" %}</strong>{% endif %}
+                                </span>
+                            {% empty %}
+                                <span class="readings__muted">—</span>
+                            {% endfor %}
                         </td>
                     </tr>
                 {% endwith %}
@@ -80,10 +91,22 @@
         </tbody>
     </table>
 
-    {% if any_below_detection or any_missing_data %}
+    {% if energy %}
+        <div class="specimen-note energy-note">
+            <p class="specimen-note__tag">{% translate "Energy used for B1 and B3" %}</p>
+            <p class="specimen-note__text">
+                {{ energy.total|amount }} MJ = {{ energy.base|amount }} MJ {% translate "from EFSA for your age, sex and activity" %}{% if energy.condition %} + {{ energy.condition|amount }} MJ ({{ energy.condition_name|lower }}){% endif %}{% if energy.personal %} + {{ energy.personal|amount }} MJ {% translate "you added" %}{% endif %}
+            </p>
+        </div>
+    {% endif %}
+
+    {% if any_below_detection or any_missing_data or any_lower_bound %}
         <ul class="footnotes">
             {% if any_below_detection %}
                 <li>* {% translate "Includes foods where the amount is below what the lab can measure. They count as 0." %}</li>
+            {% endif %}
+            {% if any_lower_bound %}
+                <li>≥ {% translate "Food tables don't measure tryptophan, which the body turns into niacin, so your real niacin is higher than shown." %}</li>
             {% endif %}
             {% if any_missing_data %}
                 <li>† {% translate "Includes foods with no data for this nutrient, so the real total may be higher." %}</li>

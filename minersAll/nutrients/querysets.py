@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import models
-from django.db.models import Case, IntegerField, Max, Q, Value, When
+from django.db.models import Case, IntegerField, Q, Value, When
 
 
 class PopulationQuerySet(models.QuerySet):
@@ -60,6 +60,18 @@ class UpperLimitQuerySet(ConditionalQuerySet):
     def by_nutrient_for_user(self, user):
         return self.best_by_nutrient(user, self.PREFER)
 
+    def every_form_by_nutrient_for_user(self, user):
+        """Like by_nutrient_for_user, but a list per nutrient with the best row
+        for each form: niacin has one limit per chemical form. The first row of
+        each list is the one by_nutrient_for_user would give."""
+        best = {}
+        for row in self.ranked_for(user, self.PREFER).select_related("measured_on"):
+            best.setdefault((row.nutrient_id, row.form_note), row)
+        limits = {}
+        for (nutrient_id, _), row in best.items():
+            limits.setdefault(nutrient_id, []).append(row)
+        return limits
+
 
 KJ_PER_KCAL = Decimal("4.184")
 
@@ -69,6 +81,7 @@ class EnergyBreakdown:
     base: Decimal
     condition: Decimal
     personal: Decimal
+    condition_name: str = ""
 
     @property
     def total(self):
@@ -82,13 +95,14 @@ class EnergyQuerySet(PopulationQuerySet):
             .filter(pal=user.physical_activity_level)
             .first()
         )
-
         if row is None:
             return None
+        increment = self.strongest_increment(user)
         return EnergyBreakdown(
             base=row.mj_per_day,
-            condition=self.increment_for(user),
+            condition=increment.mj_per_day if increment else Decimal("0"),
             personal=(user.extra_energy_kcal * KJ_PER_KCAL / 1000).quantize(Decimal("0.01")),
+            condition_name=increment.condition.name if increment else "",
         )
 
     def mj_for_user(self, user):
@@ -96,10 +110,16 @@ class EnergyQuerySet(PopulationQuerySet):
         return breakdown.total if breakdown else None
 
     def increment_for(self, user):
+        increment = self.strongest_increment(user)
+        return increment.mj_per_day if increment else Decimal("0")
+
+    def strongest_increment(self, user):
         from minersAll.nutrients.models import EnergyIncrement
 
-        increment = EnergyIncrement.objects.filter(
-            condition__in=user.conditions.all(),
-        ).aggregate(highest=Max("mj_per_day"))["highest"]
-        return increment or Decimal("0")
+        return (
+            EnergyIncrement.objects.filter(condition__in=user.conditions.all())
+            .select_related("condition")
+            .order_by("-mj_per_day")
+            .first()
+        )
 

@@ -20,8 +20,7 @@ Tick items off (`- [x]`) or delete them when done.
 - [ ] Vitamin D: note on the tile or in the readings that the target assumes little sun exposure (the need from food is lower with sun, or even zero).
 - [ ] Day page: show the energy breakdown used for B1 and B3 (EFSA base + pregnancy or breastfeeding + personal extra), from `EnergyRequirement.objects.breakdown_for(user)`. Not on the profile page: `accounts` must not import `nutrients`.
 - [ ] Profile: the extra energy science note sits right under the help text with no spacing; check spacing in the form styles.
-- 
-- 
+- [ ] Phone: the readings table fits at 390 px but wraps a lot (four columns). Consider one stacked block per nutrient below 600 px.
 
 ## Logic and data
 

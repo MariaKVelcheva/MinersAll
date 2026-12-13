@@ -1013,3 +1013,28 @@ input[type="search"] {
         --tile-size: 4.6rem;
     }
 }
+
+
+
+.readings__note {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--chalk-faint);
+}
+
+.readings__limit {
+    display: block;
+}
+
+.readings abbr {
+    text-decoration: none;
+}
+
+.energy-note {
+    margin-top: 1.5rem;
+}
+
+.readings {
+    max-width: 100%;
+}
+

@@ -16,7 +16,7 @@ from minersAll.journal.models import FoodLog
 from minersAll.journal.periodic import periodic_table
 from minersAll.journal.search import MIN_QUERY_LENGTH, search_foods
 from minersAll.journal.summary import daily_summary
-from minersAll.nutrients.models import Nutrient
+from minersAll.nutrients.models import Nutrient, EnergyRequirement
 
 UPDATE_TEMPLATE = "journal/partials/_day_update.html"
 RESULTS_TEMPLATE = "journal/partials/_search_results.html"
@@ -43,6 +43,8 @@ def day_context(user, day):
         "totals": totals,
         "periodic": periodic_table(minerals),
         "vitamins": [total for total in totals if total.nutrient.kind == Nutrient.Kind.VITAMIN],
+        "energy": EnergyRequirement.objects.breakdown_for(user),
+        "any_lower_bound": any(total.lower_bound and total.logged for total in totals),
         "any_below_detection": any(total.below_detection for total in totals),
         "any_missing_data": any(total.missing_data for total in totals),
         "logs": FoodLog.objects.filter(user=user, eaten_on=day).select_related("food"),

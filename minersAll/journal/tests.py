@@ -13,6 +13,7 @@ from minersAll.journal.models import FoodLog
 from minersAll.journal.periodic import periodic_table, position, element_at
 from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
+from minersAll.journal.templatetags.journal_tags import amount
 from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement
 
 TODAY = date.today()
@@ -170,6 +171,41 @@ class DailySummaryTests(TestCase):
         self.assertIn("vitamin_a", codes)
         self.assertNotIn("retinol", codes)
 
+    def test_sodium_shows_its_salt_equivalent(self):
+        sodium = Nutrient.objects.get(code="sodium")
+        FoodNutrient.objects.create(food=self.lentils, nutrient=sodium, amount_per_100g=Decimal("800"))
+        self.log(self.lentils, "100")
+        self.assertEqual(self.total_for(sodium).salt_grams, Decimal("2"))
+        self.assertIsNone(self.total_for(self.iron).salt_grams)
+
+    def test_targets_carry_their_type(self):
+        self.assertEqual(self.total_for(self.iron).target_label, "PRI")
+        magnesium = self.total_for(Nutrient.objects.get(code="magnesium"))
+        self.assertEqual(magnesium.target_label, "AI")
+        self.assertEqual(magnesium.target_title, "Adequate intake")
+        self.assertEqual(self.total_for(Nutrient.objects.get(code="sodium")).target_label, "safe and adequate")
+
+    def test_niacin_is_a_lower_bound_and_vitamin_d_has_a_note(self):
+        self.assertTrue(self.total_for(Nutrient.objects.get(code="niacin")).lower_bound)
+        self.assertFalse(self.total_for(self.iron).lower_bound)
+        self.assertEqual(self.total_for(Nutrient.objects.get(code="vitamin_d")).target_note, "assumes little sun")
+
+    def test_niacin_shows_both_form_limits_in_plain_mg(self):
+        rows = self.total_for(Nutrient.objects.get(code="niacin")).limit_rows
+        self.assertEqual(
+            [(row.amount, row.unit, row.subject) for row in rows],
+            [(Decimal("10"), "mg", "nicotinic acid"), (Decimal("900"), "mg", "nicotinamide")],
+        )
+
+    def test_limits_on_one_form_or_added_forms_use_plain_mass(self):
+        vitamin_a = self.total_for(Nutrient.objects.get(code="vitamin_a")).limit_rows[0]
+        self.assertEqual((vitamin_a.unit, vitamin_a.subject), ("µg", "retinol"))
+        folate = self.total_for(Nutrient.objects.get(code="folate")).limit_rows[0]
+        self.assertEqual(folate.unit, "µg")
+        self.assertEqual(folate.scope, "supplements and fortified foods only")
+        sodium = self.total_for(Nutrient.objects.get(code="sodium")).limit_rows[0]
+        self.assertEqual((sodium.unit, sodium.kind), ("mg", "safe and adequate intake"))
+
     def count_summary_queries(self):
         with CaptureQueriesContext(connection) as queries:
             daily_summary(self.user, TODAY)
@@ -199,7 +235,6 @@ class FoodLogModelTests(TestCase):
 
 
 class JournalViewTests(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.user = HealthUser.objects.create_user(
@@ -234,6 +269,16 @@ class JournalViewTests(TestCase):
         for nutrient in Nutrient.objects.filter(component_of=None):
             with self.subTest(code=nutrient.code):
                 self.assertEqual(content.count(f'id="tile-{nutrient.code}"'), 1)
+
+    def test_readings_show_salt_lower_bound_and_energy(self):
+        sodium = Nutrient.objects.get(code="sodium")
+        FoodNutrient.objects.create(food=self.lentils, nutrient=sodium, amount_per_100g=Decimal("800"))
+        self.client.post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "100"})
+        response = self.client.get(reverse("journal"))
+        self.assertContains(response, "≈ 2 g salt")
+        self.assertContains(response, "tryptophan not counted")
+        self.assertContains(response, "Energy used for B1 and B3")
+        self.assertContains(response, '<abbr title="mg NE (niacin equivalents)">mg NE</abbr>', html=True)
 
     def test_today_shows_a_tile_per_nutrient(self):
         response = self.client.get(reverse("journal"))
@@ -377,3 +422,20 @@ class PeriodicTableTests(SimpleTestCase):
     def test_grid_columns_has_a_track_per_column(self):
         table = periodic_table(fake_totals(11, 12, 25))
         self.assertEqual(table.grid_columns, "var(--period-col) var(--tile-size) var(--tile-size) var(--gap-col) var(--tile-size)")
+
+
+class AmountFilterTests(SimpleTestCase):
+
+    def test_rounds_by_size_and_drops_trailing_zeros(self):
+        cases = {
+            "516.05": "516", "99.96": "100", "13.92": "13.9", "9.30": "9.3",
+            "0.87": "0.87", "0.05": "0.05", "2000.000": "2000", "0": "0",
+        }
+        for raw, shown in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(amount(Decimal(raw)), shown)
+
+    def test_nothing_stays_nothing(self):
+        self.assertEqual(amount(None), "")
+
+

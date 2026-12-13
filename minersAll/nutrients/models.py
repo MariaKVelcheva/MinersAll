@@ -36,6 +36,9 @@ class Nutrient(models.Model):
         UG_RE = "ug_re", _("µg RE (retinol equivalents)")
         UG_DFE = "ug_dfe", _("µg DFE (dietary folate equivalents)")
 
+    SHORT_UNITS = {Unit.MG: "mg", Unit.UG: "µg", Unit.MG_NE: "mg NE", Unit.UG_RE: "µg RE", Unit.UG_DFE: "µg DFE"}
+    BASE_UNITS = {Unit.MG: "mg", Unit.UG: "µg", Unit.MG_NE: "mg", Unit.UG_RE: "µg", Unit.UG_DFE: "µg"}
+
     code = models.SlugField(
         _("code"),
         max_length=30,
@@ -79,6 +82,15 @@ class Nutrient(models.Model):
 
     def __str__(self):
         return self.name
+
+
+    @property
+    def short_unit(self):
+        return self.SHORT_UNITS[self.unit]
+
+    @property
+    def base_unit(self):
+        return self.BASE_UNITS[self.unit]
 
 
 class PopulationGroup(models.Model):

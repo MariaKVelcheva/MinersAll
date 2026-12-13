@@ -278,6 +278,16 @@ class SeedDataTests(TestCase):
         self.assertEqual(breakdown.total, breakdown.base + Decimal("2.1") + Decimal("4.18"))
         self.assertEqual(EnergyRequirement.objects.mj_for_user(user), breakdown.total)
 
+    def test_energy_breakdown_names_the_condition(self):
+        pregnant = make_user(age=34, sex="F", activity_level="moderate", conditions=[Condition.PREGNANT])
+        self.assertEqual(EnergyRequirement.objects.breakdown_for(pregnant).condition_name, "Pregnant")
+        self.assertEqual(EnergyRequirement.objects.breakdown_for(make_user()).condition_name, "")
+
+    def test_short_and_base_units(self):
+        niacin = Nutrient.objects.get(code="niacin")
+        self.assertEqual((niacin.short_unit, niacin.base_unit), ("mg NE", "mg"))
+        self.assertEqual((self.iron.short_unit, self.iron.base_unit), ("mg", "mg"))
+
     def test_extra_energy_does_not_invent_a_missing_energy_value(self):
         very_active_teen = make_user(age=16, activity_level="very_active")
         very_active_teen.extra_energy_kcal = 500
