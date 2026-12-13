@@ -7,9 +7,11 @@ from minersAll.foods.ciqual import LOWER_BOUNDS
 from minersAll.foods.models import FoodNutrient
 from minersAll.journal.models import FoodLog
 from minersAll.nutrients.models import EnergyRequirement, Nutrient, NutrientRequirement, UpperLimit
+from minersAll.nutrients.querysets import ENERGY_GAP_ACTIVITY, ENERGY_GAP_AGE
 
 HUNDRED = Decimal("100")
 
+# EU food labelling rule (Regulation (EU) No 1169/2011, Annex I): salt = sodium × 2.5.
 SODIUM = "sodium"
 SALT_PER_SODIUM = Decimal("2.5")
 
@@ -23,6 +25,22 @@ TARGET_LABELS = {
 TARGET_NOTES = {
     "vitamin_d": _("assumes little sun"),
 }
+
+# Why a nutrient has no target for this user. Only per-MJ targets (thiamin,
+# niacin) can be missing: every other target has an EFSA row from 15 years up.
+NO_TARGET_REASONS = {
+    ENERGY_GAP_AGE: _("depends on your energy need, which EFSA doesn't give for your age"),
+    ENERGY_GAP_ACTIVITY: _("depends on your energy need, which EFSA doesn't give for your activity level at your age"),
+}
+NO_TARGET_FALLBACK = _("no EFSA value for your age group")
+
+# Why a nutrient has no upper limit, from EFSA's overview of upper limits
+# (version 11, August 2025): "No adequate data to derive a UL" for all but B12,
+# which has "No defined adverse effects".
+NO_LIMIT_NOTES = {
+    "vitamin_b12": _("no adverse effects defined"),
+}
+NO_LIMIT_FALLBACK = _("too little data to set one")
 
 
 @dataclass
@@ -63,10 +81,17 @@ class NutrientTotal:
     logged: bool
     below_detection: bool
     missing_data: bool
+    # The amount the limit is compared with: the total for limits on all sources,
+    # a component's amount for limits measured on it (retinol for vitamin A),
+    # None when food can't be checked against the limit (added forms only).
     limited_amount: Decimal | None = None
     target_type: str = ""
+    # Every limit that applies, one per form (niacin has two). `limit` is the first.
     limits: list = field(default_factory=list)
+    # Why the food data can only give a lower bound (niacin), or "".
     lower_bound_note: str = ""
+    # Why there is no target, when there is none.
+    no_target_reason: str = ""
 
     @property
     def is_over_limit(self):
@@ -124,6 +149,12 @@ class NutrientTotal:
         return TARGET_NOTES.get(self.nutrient.code, "")
 
     @property
+    def no_limit_note(self):
+        if self.limits:
+            return ""
+        return NO_LIMIT_NOTES.get(self.nutrient.code, NO_LIMIT_FALLBACK)
+
+    @property
     def limit_rows(self):
         return [describe_limit(self.nutrient, limit) for limit in self.limits]
 
@@ -144,6 +175,8 @@ def daily_summary(user, day):
     requirements = NutrientRequirement.objects.by_nutrient_for_user(user)
     limits = UpperLimit.objects.every_form_by_nutrient_for_user(user)
     mj_per_day = EnergyRequirement.objects.mj_for_user(user)
+    # Only asked when the energy value is missing, so a normal day costs no query.
+    energy_gap = EnergyRequirement.objects.gap_for(user) if mj_per_day is None else None
 
     totals = {}
     for nutrient in Nutrient.objects.all():
@@ -162,10 +195,11 @@ def daily_summary(user, day):
 
         requirement = requirements.get(nutrient.id)
         nutrient_limits = limits.get(nutrient.id, [])
+        target = requirement.amount_for_energy(mj_per_day) if requirement else None
         totals[nutrient.id] = NutrientTotal(
             nutrient=nutrient,
             amount=amount,
-            target=requirement.amount_for_energy(mj_per_day) if requirement else None,
+            target=target,
             limit=nutrient_limits[0] if nutrient_limits else None,
             logged=bool(logs),
             below_detection=below_detection,
@@ -173,12 +207,22 @@ def daily_summary(user, day):
             target_type=requirement.value_type if requirement else "",
             limits=nutrient_limits,
             lower_bound_note=LOWER_BOUNDS.get(nutrient.code, ""),
+            no_target_reason=no_target_reason(requirement, target, energy_gap),
         )
 
     for total in totals.values():
         total.limited_amount = limited_amount(total, totals)
 
+    # Components (retinol) are only there to check a limit: they get no tile.
     return [total for total in totals.values() if total.nutrient.component_of_id is None]
+
+
+def no_target_reason(requirement, target, energy_gap):
+    if target is not None:
+        return ""
+    if requirement is not None and requirement.basis == NutrientRequirement.Basis.PER_MJ:
+        return NO_TARGET_REASONS.get(energy_gap, NO_TARGET_FALLBACK)
+    return NO_TARGET_FALLBACK
 
 
 def limited_amount(total, totals):

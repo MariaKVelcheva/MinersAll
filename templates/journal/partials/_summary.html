@@ -56,7 +56,7 @@
                         <th scope="row">
                             <span class="readings__symbol">{{ nutrient.symbol }}</span> {{ nutrient.name }}
                         </th>
-                        <td>
+                        <td data-label="{% translate 'Eaten' %}">
                             {% if total.lower_bound and total.logged %}≥ {% endif %}{{ total.amount|amount }} <abbr title="{{ nutrient.get_unit_display }}">{{ unit }}</abbr>
                             {% if total.percent is not None %}<span class="readings__muted">({{ total.percent }}%)</span>{% endif %}
                             {% if total.below_detection %}<span class="readings__flag" title="{% translate 'Includes foods below the detection limit' %}">*</span>{% endif %}
@@ -65,16 +65,17 @@
                             {% if total.salt_grams is not None and total.logged %}<span class="readings__note">≈ {{ total.salt_grams|amount }} g {% translate "salt" %}</span>{% endif %}
                             {% if total.component and total.logged %}<span class="readings__note">{% blocktranslate with name=total.component.name|lower amount=total.limited_amount|amount unit=total.component.short_unit %}of which {{ name }} {{ amount }} {{ unit }}{% endblocktranslate %}</span>{% endif %}
                         </td>
-                        <td>
+                        <td data-label="{% translate 'Target' %}">
                             {% if total.target is not None %}
                                 {{ total.target|amount }} {{ unit }}
                                 {% if total.target_label %}<span class="readings__muted" title="{{ total.target_title }}">{{ total.target_label }}</span>{% endif %}
                                 {% if total.target_note %}<span class="readings__note">{{ total.target_note }}</span>{% endif %}
                             {% else %}
                                 <span class="readings__muted">{% translate "no official value" %}</span>
+                                <span class="readings__note">{{ total.no_target_reason }}</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td data-label="{% translate 'Upper limit' %}">
                             {% for limit in total.limit_rows %}
                                 <span class="readings__limit">
                                     {{ limit.amount|amount }} {{ limit.unit }}{% if limit.subject %} {{ limit.subject }}{% endif %}
@@ -83,6 +84,7 @@
                                 </span>
                             {% empty %}
                                 <span class="readings__muted">—</span>
+                                <span class="readings__note">{{ total.no_limit_note }}</span>
                             {% endfor %}
                         </td>
                     </tr>
@@ -100,7 +102,7 @@
         </div>
     {% endif %}
 
-    {% if any_below_detection or any_missing_data or any_lower_bound %}
+    {% if any_below_detection or any_missing_data or any_lower_bound or any_no_limit %}
         <ul class="footnotes">
             {% if any_below_detection %}
                 <li>* {% translate "Includes foods where the amount is below what the lab can measure. They count as 0." %}</li>
@@ -110,6 +112,10 @@
             {% endif %}
             {% if any_missing_data %}
                 <li>† {% translate "Includes foods with no data for this nutrient, so the real total may be higher." %}</li>
+            {% endif %}
+            {% if any_no_limit %}
+                <li>— {% translate "No upper limit set. Too little data is not proof that any amount is safe." %}
+                    <a href="https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf" target="_blank" rel="noopener">{% translate "EFSA overview of upper limits" %}</a></li>
             {% endif %}
         </ul>
     {% endif %}

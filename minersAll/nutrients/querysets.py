@@ -74,6 +74,8 @@ class UpperLimitQuerySet(ConditionalQuerySet):
 
 
 KJ_PER_KCAL = Decimal("4.184")
+ENERGY_GAP_AGE = "age"
+ENERGY_GAP_ACTIVITY = "activity"
 
 
 @dataclass(frozen=True)
@@ -104,6 +106,14 @@ class EnergyQuerySet(PopulationQuerySet):
             personal=(user.extra_energy_kcal * KJ_PER_KCAL / 1000).quantize(Decimal("0.01")),
             condition_name=increment.condition.name if increment else "",
         )
+
+    def gap_for(self, user):
+        rows = self.for_age_and_sex(user.age, user.sex)
+        if not rows.exists():
+            return ENERGY_GAP_AGE
+        if not rows.filter(pal=user.physical_activity_level).exists():
+            return ENERGY_GAP_ACTIVITY
+        return None
 
     def mj_for_user(self, user):
         breakdown = self.breakdown_for(user)

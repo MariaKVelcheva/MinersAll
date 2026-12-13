@@ -2,7 +2,7 @@
 {% with nutrient=total.nutrient status=total.status %}
     <div id="tile-{{ nutrient.code }}"
          class="tile{% if vitamin %} tile--vitamin{% endif %}{% if status == 'empty' %} tile--empty{% elif status == 'over' %} tile--over{% elif status == 'no_target' %} tile--unknown{% endif %}"
-         style="--fill: {{ total.fill }}%">
+         style="--fill: {{ total.fill }}%"{% if status == 'no_target' %} title="{{ total.no_target_reason }}"{% endif %}>
         <span class="tile__number">{{ nutrient.atomic_number|default_if_none:"" }}</span>
         <span class="tile__flags">{% if status == 'no_target' %}?{% endif %}{% if total.lower_bound and status != 'empty' %}≥{% endif %}{% if total.below_detection %}*{% endif %}{% if total.missing_data %}†{% endif %}</span>
         <span class="tile__symbol">{{ nutrient.symbol }}</span>

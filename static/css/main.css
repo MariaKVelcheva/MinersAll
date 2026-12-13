@@ -1038,3 +1038,66 @@ input[type="search"] {
     max-width: 100%;
 }
 
+
+
+
+.field-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.field__set > .field__help {
+    margin: 0.75rem 0 0;
+}
+
+.field__set > .gem {
+    margin-top: 0.75rem;
+}
+
+@media (max-width: 600px) {
+    .readings thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .readings tbody,
+    .readings tr,
+    .readings th,
+    .readings td {
+        display: block;
+    }
+
+    .readings tr {
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--graphite-700);
+    }
+
+    .readings th,
+    .readings td {
+        padding: 0.15rem 0;
+        border-bottom: 0;
+    }
+
+    .readings th {
+        margin-bottom: 0.2rem;
+    }
+
+    .readings td {
+        position: relative;
+        padding-left: 6.5rem;
+    }
+
+    .readings td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        font-family: var(--font-sans);
+        font-size: 0.78rem;
+        color: var(--chalk-faint);
+    }
+}
+

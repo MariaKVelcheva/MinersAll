@@ -24,7 +24,6 @@ def birth_date_for_age(age):
 
 
 class DailySummaryTests(TestCase):
-
     @classmethod
     def setUpTestData(cls):
         cls.user = HealthUser.objects.create_user(
@@ -206,6 +205,26 @@ class DailySummaryTests(TestCase):
         sodium = self.total_for(Nutrient.objects.get(code="sodium")).limit_rows[0]
         self.assertEqual((sodium.unit, sodium.kind), ("mg", "safe and adequate intake"))
 
+    def test_no_target_says_why(self):
+        very_active_teen = HealthUser.objects.create_user(
+            "teen2", "teen2@example.com", "Graphite-Chalk-26",
+            date_of_birth=birth_date_for_age(16), sex="F", activity_level="very_active",
+        )
+        self.assertIn("activity level", self.total_for(self.thiamin, user=very_active_teen).no_target_reason)
+        over_79 = HealthUser.objects.create_user(
+            "elder", "elder@example.com", "Graphite-Chalk-26",
+            date_of_birth=birth_date_for_age(85), sex="F", activity_level="moderate",
+        )
+        total = self.total_for(self.thiamin, user=over_79)
+        self.assertIsNone(total.target)
+        self.assertIn("for your age", total.no_target_reason)
+        self.assertEqual(self.total_for(self.thiamin).no_target_reason, "")
+
+    def test_missing_limits_say_why(self):
+        self.assertEqual(self.total_for(Nutrient.objects.get(code="vitamin_b12")).no_limit_note, "no adverse effects defined")
+        self.assertEqual(self.total_for(Nutrient.objects.get(code="potassium")).no_limit_note, "too little data to set one")
+        self.assertEqual(self.total_for(self.iron).no_limit_note, "")
+
     def count_summary_queries(self):
         with CaptureQueriesContext(connection) as queries:
             daily_summary(self.user, TODAY)
@@ -279,6 +298,12 @@ class JournalViewTests(TestCase):
         self.assertContains(response, "tryptophan not counted")
         self.assertContains(response, "Energy used for B1 and B3")
         self.assertContains(response, '<abbr title="mg NE (niacin equivalents)">mg NE</abbr>', html=True)
+
+    def test_readings_say_why_a_limit_is_missing(self):
+        response = self.client.get(reverse("journal"))
+        self.assertContains(response, "no adverse effects defined")
+        self.assertContains(response, "too little data to set one")
+        self.assertContains(response, "EFSA overview of upper limits")
 
     def test_today_shows_a_tile_per_nutrient(self):
         response = self.client.get(reverse("journal"))

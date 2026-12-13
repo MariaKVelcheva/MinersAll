@@ -48,6 +48,7 @@ def day_context(user, day):
         "any_below_detection": any(total.below_detection for total in totals),
         "any_missing_data": any(total.missing_data for total in totals),
         "logs": FoodLog.objects.filter(user=user, eaten_on=day).select_related("food"),
+        "any_no_limit": any(not total.limits for total in totals),
     }
 
 

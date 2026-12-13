@@ -12,6 +12,7 @@ from minersAll.nutrients.models import (
     Source,
     UpperLimit,
 )
+from minersAll.nutrients.querysets import ENERGY_GAP_ACTIVITY, ENERGY_GAP_AGE
 
 _usernames = count(1)
 
@@ -287,6 +288,14 @@ class SeedDataTests(TestCase):
         niacin = Nutrient.objects.get(code="niacin")
         self.assertEqual((niacin.short_unit, niacin.base_unit), ("mg NE", "mg"))
         self.assertEqual((self.iron.short_unit, self.iron.base_unit), ("mg", "mg"))
+
+    def test_energy_gap_tells_age_from_activity(self):
+        self.assertEqual(EnergyRequirement.objects.gap_for(make_user(age=85)), ENERGY_GAP_AGE)
+        self.assertEqual(
+            EnergyRequirement.objects.gap_for(make_user(age=16, activity_level="very_active")),
+            ENERGY_GAP_ACTIVITY,
+        )
+        self.assertIsNone(EnergyRequirement.objects.gap_for(make_user()))
 
     def test_extra_energy_does_not_invent_a_missing_energy_value(self):
         very_active_teen = make_user(age=16, activity_level="very_active")
