@@ -28,6 +28,8 @@ class Nutrient(models.Model):
     class Kind(models.TextChoices):
         MINERAL = "mineral", _("Mineral")
         VITAMIN = "vitamin", _("Vitamin")
+        MACRONUTRIENT = "macro", _("Macronutrient")
+        ENERGY = "energy", _("Energy")
 
     class Unit(models.TextChoices):
         MG = "mg", _("mg")
@@ -35,9 +37,17 @@ class Nutrient(models.Model):
         MG_NE = "mg_ne", _("mg NE (niacin equivalents)")
         UG_RE = "ug_re", _("µg RE (retinol equivalents)")
         UG_DFE = "ug_dfe", _("µg DFE (dietary folate equivalents)")
+        G = "g", _("g")
+        KJ = "kj", _("kJ")
 
-    SHORT_UNITS = {Unit.MG: "mg", Unit.UG: "µg", Unit.MG_NE: "mg NE", Unit.UG_RE: "µg RE", Unit.UG_DFE: "µg DFE"}
-    BASE_UNITS = {Unit.MG: "mg", Unit.UG: "µg", Unit.MG_NE: "mg", Unit.UG_RE: "µg", Unit.UG_DFE: "µg"}
+    SHORT_UNITS = {
+        Unit.MG: "mg", Unit.UG: "µg", Unit.MG_NE: "mg NE", Unit.UG_RE: "µg RE", Unit.UG_DFE: "µg DFE",
+        Unit.G: "g", Unit.KJ: "kJ",
+    }
+    BASE_UNITS = {
+        Unit.MG: "mg", Unit.UG: "µg", Unit.MG_NE: "mg", Unit.UG_RE: "µg", Unit.UG_DFE: "µg",
+        Unit.G: "g", Unit.KJ: "kJ",
+    }
 
     code = models.SlugField(
         _("code"),
@@ -257,6 +267,41 @@ class UpperLimit(PopulationGroup):
 
     def __str__(self):
         return f"UL {self.nutrient} {self.sex or '*'} {self.age_range}: {self.amount}"
+
+
+class IntakeRange(PopulationGroup):
+    """EFSA reference intake range: a share of the day's energy, not an amount.
+
+    Compared with the energy actually eaten that day, so it needs no energy
+    requirement and works for every age and activity level."""
+
+    nutrient = models.ForeignKey(
+        Nutrient,
+        verbose_name=_("nutrient"),
+        on_delete=models.CASCADE,
+        related_name="intake_ranges",
+    )
+    min_percent = models.PositiveSmallIntegerField(_("minimum (% of energy)"))
+    max_percent = models.PositiveSmallIntegerField(_("maximum (% of energy)"))
+
+    class Meta(PopulationGroup.Meta):
+        ordering = ["nutrient", "age_min", "sex"]
+        verbose_name = _("reference intake range")
+        verbose_name_plural = _("reference intake ranges")
+        constraints = [
+            *PopulationGroup.Meta.constraints,
+            models.CheckConstraint(
+                condition=Q(min_percent__lt=F("max_percent")),
+                name="nutrients_intakerange_min_below_max",
+            ),
+            models.CheckConstraint(
+                condition=Q(max_percent__lte=100),
+                name="nutrients_intakerange_max_at_most_100",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.nutrient} {self.sex or '*'} {self.age_range}: {self.min_percent}–{self.max_percent}% E"
 
 
 class EnergyRequirement(PopulationGroup):

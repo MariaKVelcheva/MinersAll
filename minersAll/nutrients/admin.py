@@ -3,6 +3,7 @@ from django.contrib import admin
 from minersAll.nutrients.models import (
     EnergyIncrement,
     EnergyRequirement,
+    IntakeRange,
     Nutrient,
     NutrientRequirement,
     Source,
@@ -21,13 +22,18 @@ class UpperLimitInline(admin.TabularInline):
     extra = 0
 
 
+class IntakeRangeInline(admin.TabularInline):
+    model = IntakeRange
+    extra = 0
+
+
 @admin.register(Nutrient)
 class NutrientAdmin(admin.ModelAdmin):
     list_display = ("name", "symbol", "kind", "unit", "atomic_number", "component_of")
     list_filter = ("kind",)
     search_fields = ("name", "code", "symbol")
     prepopulated_fields = {"code": ("name",)}
-    inlines = (NutrientRequirementInline, UpperLimitInline)
+    inlines = (NutrientRequirementInline, UpperLimitInline, IntakeRangeInline)
 
 
 @admin.register(Source)

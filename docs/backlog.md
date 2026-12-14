@@ -20,8 +20,15 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 
 ## Roadmap additions
 
-- [ ] Macronutrients and energy (next step): CIQUAL has energy, protein, fat, carbohydrates, sugars and fibre. Design questions: EFSA's macro targets are ranges in % of energy; protein is per kg of body weight (not stored); a visible calorie figure must never reward eating less. When calories are added, update the extra energy science note ("Miner's All doesn't count calories").
+- [ ] Macronutrients and energy (in progress; design settled, see "Decisions taken"):
+  - [x] Schema: `macro` and `energy` kinds, g and kJ units, `IntakeRange` model.
+  - [ ] Seed: protein, fibre, carbohydrate and fat ranges, sugars, energy (data migrations).
+  - [ ] Import: the six CIQUAL columns.
+  - [ ] Summary: shares of energy and range status.
+  - [ ] Display: macro tiles, energy line in the readings.
+  - [ ] Rewrite the extra energy science note ("Miner's All doesn't count calories").
 - [ ] Supplements.
+- [ ] Glycemic index warnings (`show_high_gi_warnings`): CIQUAL has no GI column, so this needs a separate, sourced GI dataset mapped to CIQUAL foods. Sugars can't stand in for GI. EFSA (2010) found the evidence on GI inconclusive: the science note must say so.
 - [ ] README.
 - [ ] Science gems pass (list below).
 - [ ] French translation.
@@ -44,6 +51,13 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Biotin is not tracked: CIQUAL has no biotin column.
 - Pregnancy and breastfeeding add energy (`EnergyIncrement`, EFSA 2013): +2.1 MJ/day for both. Pregnancy uses the third-trimester value because the app does not know the trimester (too high is safer than too low for a target). With two increments, the higher one applies, not both.
 - Personal extra energy: increases only, 0 to 1000 kcal/day. No increment or extra creates an energy value where EFSA has none (over 79, very active teenagers).
+- Macronutrients are `Nutrient` rows (kind `macro`, unit g), so import, summing and rounding are shared with minerals and vitamins. Energy is a `Nutrient` row too (kind `energy`, unit kJ), with no tile.
+- Energy uses CIQUAL's Regulation (EU) No 1169/2011 column (the value on food labels), in kJ. kcal is calculated (÷ 4.184), never imported.
+- Protein uses CIQUAL's "Protein, crude, N x 6.25" column, not "Protein" (Jones' factors): EFSA's PRI defines protein as total nitrogen × 6.25.
+- Protein targets are EFSA's g/day PRIs at reference body weights (protein opinion 2012, Table 12). Body weight is not stored. Pregnancy uses the third-trimester increment (+28 g), breastfeeding the first-six-months one (+19 g), as for energy.
+- Carbohydrate and fat targets are reference intake ranges in % of energy, stored in `IntakeRange`, not `NutrientRequirement`: a range is compared with the energy eaten that day, not a fixed amount. No condition column (EFSA's ranges don't change with conditions).
+- Fibre: AI 25 g/day for adults; 2 g/MJ for 15–17 (per-MJ basis, like thiamin).
+- Sugars: imported, no target (EFSA gives no number). Saturated fat: not imported for now.
 
 ### Display
 
@@ -52,6 +66,8 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Amounts are rounded by size and drop trailing zeros (`amount` filter).
 - Targets show their type (PRI, AI, safe and adequate); missing targets and missing limits say why.
 - The energy breakdown is shown on the day page, not the profile: `accounts` must not import `nutrients`.
+- Energy eaten is a plain line in the readings (kJ and kcal): no tile, bar, colour, "remaining" or "% of need". Nothing may reward eating less.
+- Carbohydrate and fat tiles show the share of the day's energy against EFSA's range (below, within, above). The shares don't add up to 100%: the regulation's energy also counts fibre, alcohol, polyols and organic acids.
 
 ## Science to re-check
 
@@ -73,11 +89,14 @@ How: compare the version or year below with the source's current page. A change 
 - Vitamin D AI assumes minimal skin synthesis: EFSA 2016. Lives in `TARGET_NOTES` too.
 - Folate: DFE and the 1.7 factor for folic acid, EFSA 2014.
 - Zinc phytate level: EFSA 2014 values, phytate level chosen as in the Nordic Nutrition Recommendations 2023.
+- Protein PRI, reference body weights and pregnancy/breastfeeding increments: EFSA 2012 (Table 12).
+- Carbohydrate and fat reference intake ranges, fibre AI: EFSA 2010.
 
 ### Food data
 
 - CIQUAL table (the release used by the import command): no biotin, no tryptophan, the vitamin E definition, the vitamin A activity definition. A new CIQUAL release may add or change columns: the import's column and unit checks will fail loudly if it does.
 - Salt = sodium × 2.5: EU Regulation 1169/2011, Annex I. A legal rule, unlikely to change.
+- CIQUAL energy and protein columns: the Regulation 1169/2011 energy (kJ) and crude protein (N × 6.25). Check the names and definitions in each new release.
 
 ## Science gems
 
@@ -101,3 +120,7 @@ How: compare the version or year below with the source's current page. A change 
 - [ ] Vitamin D: the only vitamin the skin makes; EFSA's AI assumes almost none is made, which is why it's the same for everyone from 11 years.
 - [ ] Biotin (B7): why there is no tile. EFSA has a target (40 µg/day for adults), but CIQUAL doesn't measure biotin, so the app can't track it. Find a sourced fact on biotin in food for the gem itself before writing it.
 - [ ] Energy in pregnancy: EFSA's extra need is small at first (70 kcal/day) and grows to 500 kcal/day in the third trimester; why thiamin and niacin targets grow with it.
+- [ ] Protein: women over 60 get a higher target than younger women. Same 0.83 g/kg, heavier reference body weight.
+- [ ] Protein: two ways to count it (N × 6.25 or food-specific factors), and why the app uses the one EFSA uses.
+- [ ] Why the shares of energy from protein, fat and carbohydrates don't add up to 100%.
+- [ ] Sugars vs glycemic index: two different measures (white bread has little sugar but a high GI).

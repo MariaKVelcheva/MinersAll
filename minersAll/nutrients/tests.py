@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 from itertools import count
 
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from minersAll.accounts.models import Condition, HealthUser
@@ -10,7 +11,7 @@ from minersAll.nutrients.models import (
     Nutrient,
     NutrientRequirement,
     Source,
-    UpperLimit,
+    UpperLimit, IntakeRange,
 )
 from minersAll.nutrients.querysets import ENERGY_GAP_ACTIVITY, ENERGY_GAP_AGE
 
@@ -547,6 +548,50 @@ class SeedDataTests(TestCase):
             with self.subTest(user=user.username):
                 self.assertEqual(self.amount(user, self.vitamin_d), Decimal("15"))
                 self.assertEqual(self.limit(user, self.vitamin_d), Decimal("100"))
+
+
+class IntakeRangeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.source = Source.objects.create(title="Test source", year=2026, url="https://example.com")
+        cls.carbs = Nutrient.objects.create(
+            code="test_carbs", name="Test carbs", symbol="Cb", kind="macro", unit="g",
+        )
+
+    def make_range(self, min_percent, max_percent, age_min=18, age_max=None, sex=""):
+        return IntakeRange.objects.create(
+            nutrient=self.carbs,
+            sex=sex,
+            age_min=age_min,
+            age_max=age_max,
+            min_percent=min_percent,
+            max_percent=max_percent,
+            source=self.source,
+        )
+
+    def test_minimum_must_be_below_maximum(self):
+        for low, high in ((60, 45), (50, 50)):
+            with self.subTest(low=low, high=high), self.assertRaises(IntegrityError), transaction.atomic():
+                self.make_range(low, high)
+
+    def test_maximum_cannot_go_over_100_percent(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.make_range(45, 101)
+
+    def test_age_range_rule_applies_too(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.make_range(45, 60, age_min=18, age_max=15)
+
+    def test_found_by_age_and_sex_like_other_reference_values(self):
+        teen = self.make_range(40, 55, age_min=15, age_max=17)
+        adult = self.make_range(45, 60)
+        self.assertEqual(list(IntakeRange.objects.for_age_and_sex(16, "F")), [teen])
+        self.assertEqual(list(IntakeRange.objects.for_age_and_sex(34, "M")), [adult])
+
+    def test_grams_and_kilojoules_units(self):
+        energy = Nutrient(unit=Nutrient.Unit.KJ)
+        self.assertEqual((self.carbs.short_unit, self.carbs.base_unit), ("g", "g"))
+        self.assertEqual((energy.short_unit, energy.base_unit), ("kJ", "kJ"))
 
 
 
