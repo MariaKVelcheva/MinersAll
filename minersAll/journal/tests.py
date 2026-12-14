@@ -14,7 +14,7 @@ from minersAll.journal.periodic import periodic_table, position, element_at
 from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
 from minersAll.journal.templatetags.journal_tags import amount
-from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement
+from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement, IntakeRange
 
 TODAY = date.today()
 
@@ -240,8 +240,132 @@ class DailySummaryTests(TestCase):
             nutrient=extra, sex="F", age_min=18, value_type="pri", amount=Decimal("8"), source=source,
         )
         UpperLimit.objects.create(nutrient=extra, age_min=18, amount=Decimal("25"), source=source)
+        IntakeRange.objects.create(nutrient=extra, age_min=18, min_percent=10, max_percent=20, source=source)
 
         self.assertEqual(self.count_summary_queries(), before)
+
+
+class MacronutrientSummaryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = HealthUser.objects.create_user(
+            "kiara", "kiara@example.com", "Graphite-Chalk-26",
+            date_of_birth=birth_date_for_age(34), sex="F", activity_level="moderate",
+        )
+        cls.energy = Nutrient.objects.get(code="energy")
+        cls.protein = Nutrient.objects.get(code="protein")
+        cls.carbohydrate = Nutrient.objects.get(code="carbohydrate")
+        cls.fat = Nutrient.objects.get(code="fat")
+        cls.sugars = Nutrient.objects.get(code="sugars")
+
+    def food(self, code, **values):
+        food = Food.objects.create(ciqual_code=code, name_en=f"Food {code}")
+        for nutrient_code, amount in values.items():
+            FoodNutrient.objects.create(
+                food=food, nutrient=getattr(self, nutrient_code), amount_per_100g=Decimal(amount),
+            )
+        return food
+
+    def eat(self, food, grams="100"):
+        FoodLog.objects.create(user=self.user, food=food, grams=Decimal(grams), eaten_on=TODAY)
+
+    def totals(self):
+        return {total.nutrient.code: total for total in daily_summary(self.user, TODAY)}
+
+    def test_share_of_energy_uses_the_eu_energy_factors(self):
+        # 30 g carbohydrates x 17 kJ = 510 kJ of 1000 kJ: 51 %.
+        # 5 g fat x 37 kJ = 185 kJ of 1000 kJ: 18.5 %.
+        self.eat(self.food(1, energy="1000", carbohydrate="30", fat="5"))
+        totals = self.totals()
+        self.assertEqual(totals["carbohydrate"].energy_share, Decimal("51"))
+        self.assertEqual(totals["fat"].energy_share, Decimal("18.5"))
+
+    def test_shares_are_compared_with_efsa_ranges(self):
+        self.eat(self.food(1, energy="1000", carbohydrate="30", fat="5"))
+        totals = self.totals()
+        self.assertEqual(totals["carbohydrate"].status, NutrientTotal.WITHIN)
+        self.assertEqual(totals["fat"].status, NutrientTotal.BELOW)
+
+    def test_above_the_range_is_above_not_over(self):
+        # 12 g fat x 37 kJ = 444 kJ of 1000 kJ: 44.4 %, above 35 %.
+        self.eat(self.food(1, energy="1000", fat="12"))
+        self.assertEqual(self.totals()["fat"].status, NutrientTotal.ABOVE)
+
+    def test_range_edges_count_as_within(self):
+        # 45 g x 17 kJ = 765 kJ of 1700 kJ: exactly 45 %.
+        self.eat(self.food(1, energy="1700", carbohydrate="45"))
+        self.assertEqual(self.totals()["carbohydrate"].status, NutrientTotal.WITHIN)
+
+    def test_shares_use_the_whole_day_of_energy(self):
+        self.eat(self.food(1, energy="1000", fat="10"))
+        self.eat(self.food(2, energy="1000"))
+        # 10 g x 37 kJ = 370 kJ of 2000 kJ: 18.5 %.
+        self.assertEqual(self.totals()["fat"].energy_share, Decimal("18.5"))
+
+    def test_eating_less_does_not_change_the_status(self):
+        food = self.food(1, energy="1000", carbohydrate="30", fat="5")
+        self.eat(food, grams="400")
+        big_day = {code: (t.energy_share, t.status) for code, t in self.totals().items() if code in ("carbohydrate", "fat")}
+        FoodLog.objects.all().delete()
+        self.eat(food, grams="50")
+        small_day = {code: (t.energy_share, t.status) for code, t in self.totals().items() if code in ("carbohydrate", "fat")}
+        self.assertEqual(big_day, small_day)
+
+    def test_no_energy_eaten_means_no_share(self):
+        self.eat(self.food(1, energy="0"))
+        fat = self.totals()["fat"]
+        self.assertIsNone(fat.energy_share)
+        self.assertEqual(fat.status, NutrientTotal.NO_TARGET)
+
+    def test_ranges_and_energy_need_no_reason_for_a_missing_target(self):
+        totals = self.totals()
+        for code in ("carbohydrate", "fat", "energy"):
+            with self.subTest(code=code):
+                self.assertEqual(totals[code].no_target_reason, "")
+
+    def test_sugars_say_why_they_have_no_target(self):
+        reason = self.totals()["sugars"].no_target_reason
+        self.assertIn("added and free sugar", reason)
+        self.assertIn("fruit and milk", reason)
+
+    def test_protein_and_fibre_keep_their_plain_targets(self):
+        self.eat(self.food(1, energy="1000", protein="26"))
+        protein = self.totals()["protein"]
+        self.assertEqual((protein.target, protein.percent), (Decimal("52"), 50))
+        self.assertEqual(protein.status, NutrientTotal.IN_RANGE)
+
+    def test_macronutrient_limit_notes_come_from_their_own_opinions(self):
+        totals = self.totals()
+        self.assertIn("twice the PRI", totals["protein"].no_limit_note)
+        self.assertEqual(totals["sugars"].no_limit_note, "no safe level could be set")
+        for code in ("carbohydrate", "fat", "fibre", "energy"):
+            with self.subTest(code=code):
+                self.assertEqual(totals[code].no_limit_note, "")
+
+    def test_range_label_says_how_the_share_compares(self):
+        self.eat(self.food(1, energy="1000", fat="5"))
+        self.assertEqual(self.totals()["fat"].range_status_label, "below EFSA's range of 20–35% of energy")
+
+    def test_readings_note_is_short_because_the_range_is_next_to_it(self):
+        self.eat(self.food(1, energy="1000", fat="12"))
+        self.assertEqual(self.totals()["fat"].range_status_note, "above the range")
+        self.assertEqual(self.totals()["energy"].range_status_note, "")
+
+    def test_range_label_says_why_there_is_no_share(self):
+        self.eat(self.food(1, fat="5"))
+        fat = self.totals()["fat"]
+        self.assertEqual(fat.status, NutrientTotal.NO_TARGET)
+        self.assertIn("energy", fat.range_status_label)
+
+    def test_within_the_range_fills_the_tile(self):
+        self.eat(self.food(1, energy="1000", carbohydrate="30"))
+        self.assertEqual(self.totals()["carbohydrate"].fill, 100)
+
+    def test_energy_is_also_given_in_kcal(self):
+        self.eat(self.food(1, energy="4184"))
+        totals = self.totals()
+        self.assertEqual(totals["energy"].kcal, Decimal("1000"))
+        self.assertIsNone(totals["fat"].kcal)
 
 
 class FoodLogModelTests(TestCase):
@@ -285,7 +409,8 @@ class JournalViewTests(TestCase):
 
     def test_each_tile_appears_once(self):
         content = self.client.get(reverse("journal")).content.decode()
-        for nutrient in Nutrient.objects.filter(component_of=None):
+        tiled = Nutrient.objects.filter(component_of=None).exclude(kind=Nutrient.Kind.ENERGY)
+        for nutrient in tiled:
             with self.subTest(code=nutrient.code):
                 self.assertEqual(content.count(f'id="tile-{nutrient.code}"'), 1)
 
@@ -296,8 +421,32 @@ class JournalViewTests(TestCase):
         response = self.client.get(reverse("journal"))
         self.assertContains(response, "≈ 2 g salt")
         self.assertContains(response, "tryptophan not counted")
-        self.assertContains(response, "Energy used for B1 and B3")
+        self.assertContains(response, "Energy need used for B1, B3 and fibre under 18")
         self.assertContains(response, '<abbr title="mg NE (niacin equivalents)">mg NE</abbr>', html=True)
+
+    def test_energy_never_gets_a_tile_or_a_readings_row(self):
+        content = self.client.get(reverse("journal")).content.decode()
+        self.assertNotIn('id="tile-energy"', content)
+        self.assertNotIn("<span class=\"readings__symbol\">En</span>", content)
+
+    def test_energy_eaten_is_a_plain_line_in_kj_and_kcal(self):
+        energy = Nutrient.objects.get(code="energy")
+        FoodNutrient.objects.create(food=self.lentils, nutrient=energy, amount_per_100g=Decimal("4184"))
+        self.client.post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "100"})
+        response = self.client.get(reverse("journal"))
+        self.assertContains(response, "4184 kJ (1000 kcal)")
+
+    def test_macronutrients_have_their_own_table_with_ranges(self):
+        response = self.client.get(reverse("journal"))
+        self.assertContains(response, "<caption>Macronutrients</caption>", html=True)
+        self.assertContains(response, "45–60% of energy")
+        self.assertContains(response, "20–35% of energy")
+
+    def test_elements_table_holds_only_minerals_and_vitamins(self):
+        content = self.client.get(reverse("journal")).content.decode()
+        elements_table = content.split("<caption>Readings</caption>")[1].split("</table>")[0]
+        self.assertIn("Iron", elements_table)
+        self.assertNotIn("Protein", elements_table)
 
     def test_readings_say_why_a_limit_is_missing(self):
         response = self.client.get(reverse("journal"))

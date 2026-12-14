@@ -34,13 +34,15 @@ SCIENCE_NOTES = {
     },
     "extra_energy_kcal": {
         "question": _("What does extra energy change?"),
-        "text": _(
+                "text": _(
             "Thiamin (B1) and niacin (B3) help your body turn food into energy, "
             "so EFSA sets them per megajoule of energy you use. Your activity "
             "level gives EFSA's estimate; if you know you burn more (heavy "
             "physical work, intense training), add it here. It raises those two "
-            "targets only: Miner's All doesn't count calories. Pregnancy and "
-            "breastfeeding are already added for you, from EFSA's values."
+            "targets only, and fibre under 18, which EFSA also sets per megajoule. "
+            "Miner's All shows the energy you eat, but never as a goal to reach "
+            "or stay under. Pregnancy and breastfeeding are already added for "
+            "you, from EFSA's values."
         ),
         "source": _("EFSA, Dietary Reference Values: Summary report"),
         "url": "https://www.efsa.europa.eu/en/supporting/pub/e15121",

@@ -585,8 +585,9 @@ class IntakeRangeTests(TestCase):
     def test_found_by_age_and_sex_like_other_reference_values(self):
         teen = self.make_range(40, 55, age_min=15, age_max=17)
         adult = self.make_range(45, 60)
-        self.assertEqual(list(IntakeRange.objects.for_age_and_sex(16, "F")), [teen])
-        self.assertEqual(list(IntakeRange.objects.for_age_and_sex(34, "M")), [adult])
+        ranges = IntakeRange.objects.filter(nutrient=self.carbs)
+        self.assertEqual(list(ranges.for_age_and_sex(16, "F")), [teen])
+        self.assertEqual(list(ranges.for_age_and_sex(34, "M")), [adult])
 
     def test_grams_and_kilojoules_units(self):
         energy = Nutrient(unit=Nutrient.Unit.KJ)
@@ -594,4 +595,79 @@ class IntakeRangeTests(TestCase):
         self.assertEqual((energy.short_unit, energy.base_unit), ("kJ", "kJ"))
 
 
+class MacronutrientSeedTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.protein = Nutrient.objects.get(code="protein")
+        cls.fibre = Nutrient.objects.get(code="fibre")
+        cls.carbohydrate = Nutrient.objects.get(code="carbohydrate")
+        cls.fat = Nutrient.objects.get(code="fat")
+        cls.sugars = Nutrient.objects.get(code="sugars")
+        cls.energy = Nutrient.objects.get(code="energy")
 
+    def amount(self, user, nutrient):
+        return NutrientRequirement.objects.for_user(user, nutrient).amount
+
+    def test_protein_follows_efsa_reference_body_weights(self):
+        expected = [
+            (15, "M", "52"), (15, "F", "46"),
+            (16, "M", "56"), (16, "F", "47"),
+            (17, "M", "58"), (17, "F", "48"),
+            (34, "M", "62"), (34, "F", "52"),
+            (70, "M", "61"), (70, "F", "55"),
+        ]
+        for age, sex, amount in expected:
+            with self.subTest(age=age, sex=sex):
+                self.assertEqual(self.amount(make_user(age=age, sex=sex), self.protein), Decimal(amount))
+
+    def test_protein_is_a_pri(self):
+        requirement = NutrientRequirement.objects.for_user(make_user(), self.protein)
+        self.assertEqual(requirement.value_type, NutrientRequirement.ValueType.PRI)
+
+    def test_protein_rises_in_pregnancy_and_breastfeeding_for_each_age_group(self):
+        expected = [
+            (34, Condition.PREGNANT, "80"), (65, Condition.PREGNANT, "83"),
+            (34, Condition.BREASTFEEDING, "71"), (65, Condition.BREASTFEEDING, "74"),
+        ]
+        for age, condition, amount in expected:
+            with self.subTest(age=age, condition=condition):
+                user = make_user(age=age, conditions=[condition])
+                self.assertEqual(self.amount(user, self.protein), Decimal(amount))
+
+    def test_pregnant_teenagers_keep_the_teen_protein_value(self):
+        user = make_user(age=16, conditions=[Condition.PREGNANT])
+        self.assertEqual(self.amount(user, self.protein), Decimal("47"))
+
+    def test_fibre_for_adults_is_a_fixed_adequate_intake(self):
+        requirement = NutrientRequirement.objects.for_user(make_user(), self.fibre)
+        self.assertEqual(requirement.value_type, NutrientRequirement.ValueType.AI)
+        self.assertEqual(requirement.daily_amount(make_user()), Decimal("25"))
+
+    def test_fibre_for_teenagers_follows_energy_need(self):
+        teen = make_user(age=16, sex="F")
+        requirement = NutrientRequirement.objects.for_user(teen, self.fibre)
+        mj = EnergyRequirement.objects.mj_for_user(teen)
+        self.assertEqual(requirement.daily_amount(teen), (2 * mj).quantize(Decimal("0.01")))
+
+    def test_fibre_has_no_target_for_very_active_teenagers(self):
+        teen = make_user(age=16, activity_level="very_active")
+        requirement = NutrientRequirement.objects.for_user(teen, self.fibre)
+        self.assertIsNone(requirement.daily_amount(teen))
+
+    def test_carbohydrate_and_fat_ranges_are_the_same_from_15(self):
+        for age in (15, 34, 85):
+            with self.subTest(age=age):
+                carbs = IntakeRange.objects.filter(nutrient=self.carbohydrate).for_age_and_sex(age, "F").get()
+                fat = IntakeRange.objects.filter(nutrient=self.fat).for_age_and_sex(age, "M").get()
+                self.assertEqual((carbs.min_percent, carbs.max_percent), (45, 60))
+                self.assertEqual((fat.min_percent, fat.max_percent), (20, 35))
+
+    def test_sugars_have_no_target_of_any_kind(self):
+        self.assertFalse(self.sugars.requirements.exists())
+        self.assertFalse(self.sugars.intake_ranges.exists())
+        self.assertFalse(self.sugars.upper_limits.exists())
+
+    def test_energy_is_a_hidden_kilojoule_row_without_targets(self):
+        self.assertEqual((self.energy.kind, self.energy.unit), (Nutrient.Kind.ENERGY, Nutrient.Unit.KJ))
+        self.assertFalse(self.energy.requirements.exists())
+        self.assertFalse(self.energy.intake_ranges.exists())

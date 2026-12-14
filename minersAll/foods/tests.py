@@ -89,7 +89,6 @@ class ParseValueTests(SimpleTestCase):
 
 
 class ImportCommandTests(TestCase):
-
     def run_import(self, **kwargs):
         with tempfile.TemporaryDirectory() as folder:
             path = write_workbook(folder, **kwargs)
@@ -152,4 +151,14 @@ class ImportCommandTests(TestCase):
         with self.assertRaisesMessage(CommandError, "Iron (mg 100g)"):
             self.run_import(header=header)
         self.assertFalse(Food.objects.exists())
+
+    def test_protein_comes_from_the_crude_column_not_jones_factors(self):
+        header = HEADER + ["Protein\n(g\n100g)", "Energy, N x\nJones'\nfactor, with\nfibres (kJ\n100g)"]
+        rows = [row + ["9,9", "999"] for row in ROWS]
+        self.run_import(header=header, rows=rows)
+        carrot = Food.objects.get(ciqual_code=20009)
+        for code in ("protein", "energy"):
+            with self.subTest(code=code):
+                value = carrot.nutrients.get(nutrient__code=code)
+                self.assertEqual(value.amount_per_100g, Decimal("1.5"))
 

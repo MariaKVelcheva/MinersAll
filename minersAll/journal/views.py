@@ -37,18 +37,23 @@ def checked_day(day):
 
 def day_context(user, day):
     totals = daily_summary(user, day)
-    minerals = [total for total in totals if total.nutrient.kind == Nutrient.Kind.MINERAL]
+    by_kind = {kind: [total for total in totals if total.nutrient.kind == kind] for kind in Nutrient.Kind}
+    elements = by_kind[Nutrient.Kind.MINERAL] + by_kind[Nutrient.Kind.VITAMIN]
+    macros = by_kind[Nutrient.Kind.MACRONUTRIENT]
     return {
         "day": day,
         "totals": totals,
-        "periodic": periodic_table(minerals),
-        "vitamins": [total for total in totals if total.nutrient.kind == Nutrient.Kind.VITAMIN],
+        "elements": elements,
+        "periodic": periodic_table(by_kind[Nutrient.Kind.MINERAL]),
+        "vitamins": by_kind[Nutrient.Kind.VITAMIN],
+        "macros": macros,
+        "energy_eaten": next(iter(by_kind[Nutrient.Kind.ENERGY]), None),
         "energy": EnergyRequirement.objects.breakdown_for(user),
         "any_lower_bound": any(total.lower_bound and total.logged for total in totals),
         "any_below_detection": any(total.below_detection for total in totals),
         "any_missing_data": any(total.missing_data for total in totals),
         "logs": FoodLog.objects.filter(user=user, eaten_on=day).select_related("food"),
-        "any_no_limit": any(not total.limits for total in totals),
+        "any_no_limit": any(not total.limits for total in elements + macros),
     }
 
 

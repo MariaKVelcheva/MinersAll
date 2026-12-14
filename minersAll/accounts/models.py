@@ -115,7 +115,8 @@ class HealthUser(AbstractUser):
         validators=[MaxValueValidator(MAX_EXTRA_ENERGY_KCAL)],
         help_text=_(
             "Optional. Only if you know you use more energy than your activity level "
-            "suggests. It raises your thiamin and niacin targets only. Leave 0 if unsure."
+            "suggests. It raises your thiamin and niacin targets only (and fibre under 18). "
+            "Leave 0 if unsure."
         ),
     )
 

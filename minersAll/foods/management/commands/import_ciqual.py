@@ -44,7 +44,15 @@ NUTRIENT_COLUMNS = {
     "pantothenic_acid": ("Vitamin B5 or Pantothenic acid (mg 100g)", Nutrient.Unit.MG),
     "vitamin_k": ("Vitamin K1 (µg 100g)", Nutrient.Unit.UG),
     "vitamin_d": ("Vitamin D (µg 100g)", Nutrient.Unit.UG),
-
+    # Energy as on EU food labels, in kJ (kcal is calculated, never imported).
+    "energy": ("Energy, Regulation EU No 1169 2011 (kJ 100g)", Nutrient.Unit.KJ),
+    # The crude column (N x 6.25), not "Protein (g 100g)", which uses Jones'
+    # food-specific factors: EFSA's PRI defines protein as total N x 6.25.
+    "protein": ("Protein, crude, N x 6.25 (g 100g)", Nutrient.Unit.G),
+    "carbohydrate": ("Carbohydrate (g 100g)", Nutrient.Unit.G),
+    "fat": ("Fat (g 100g)", Nutrient.Unit.G),
+    "fibre": ("Fibres (g 100g)", Nutrient.Unit.G),
+    "sugars": ("Sugars (g 100g)", Nutrient.Unit.G),
 }
 
 # Unit differences accepted on purpose, as (CIQUAL unit, our unit). Every other

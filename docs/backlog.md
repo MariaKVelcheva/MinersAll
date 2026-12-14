@@ -20,13 +20,8 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 
 ## Roadmap additions
 
-- [ ] Macronutrients and energy (in progress; design settled, see "Decisions taken"):
-  - [x] Schema: `macro` and `energy` kinds, g and kJ units, `IntakeRange` model.
-  - [ ] Seed: protein, fibre, carbohydrate and fat ranges, sugars, energy (data migrations).
-  - [ ] Import: the six CIQUAL columns.
-  - [ ] Summary: shares of energy and range status.
-  - [ ] Display: macro tiles, energy line in the readings.
-  - [ ] Rewrite the extra energy science note ("Miner's All doesn't count calories").
+- [x] Macronutrients and energy (December 2026): schema, seed (0024, 0025), import, summary, display, extra energy note rewritten. Decisions under "Decisions taken".
+- [ ] Macronutrients, later: where the macro tiles sit (below the vitamins for now); saturated fat; a protein share of energy if ever useful.
 - [ ] Supplements.
 - [ ] Glycemic index warnings (`show_high_gi_warnings`): CIQUAL has no GI column, so this needs a separate, sourced GI dataset mapped to CIQUAL foods. Sugars can't stand in for GI. EFSA (2010) found the evidence on GI inconclusive: the science note must say so.
 - [ ] README.
@@ -54,10 +49,11 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Macronutrients are `Nutrient` rows (kind `macro`, unit g), so import, summing and rounding are shared with minerals and vitamins. Energy is a `Nutrient` row too (kind `energy`, unit kJ), with no tile.
 - Energy uses CIQUAL's Regulation (EU) No 1169/2011 column (the value on food labels), in kJ. kcal is calculated (÷ 4.184), never imported.
 - Protein uses CIQUAL's "Protein, crude, N x 6.25" column, not "Protein" (Jones' factors): EFSA's PRI defines protein as total nitrogen × 6.25.
-- Protein targets are EFSA's g/day PRIs at reference body weights (protein opinion 2012, Table 12). Body weight is not stored. Pregnancy uses the third-trimester increment (+28 g), breastfeeding the first-six-months one (+19 g), as for energy.
+- Protein targets are EFSA's g/day PRIs at reference body weights (protein opinion 2012, Table 12). Body weight is not stored. Pregnancy uses the third-trimester increment (+28 g), breastfeeding the first-six-months one (+19 g), as for energy.  EFSA adds them to each age group's PRI, so the condition rows are split too (18–59 and 60+).
 - Carbohydrate and fat targets are reference intake ranges in % of energy, stored in `IntakeRange`, not `NutrientRequirement`: a range is compared with the energy eaten that day, not a fixed amount. No condition column (EFSA's ranges don't change with conditions).
 - Fibre: AI 25 g/day for adults; 2 g/MJ for 15–17 (per-MJ basis, like thiamin).
-- Sugars: imported, no target (EFSA gives no number). Saturated fat: not imported for now.
+- Sugars: imported, no target (EFSA gives no number). CIQUAL's column is total sugars, while EFSA's "as low as possible" is about added and free sugars: the reason says so. Saturated fat: not imported for now.
+- Shares of energy use the energy factors of Regulation 1169/2011, Annex XIV (carbohydrate 17 kJ/g, fat 37 kJ/g), the same rule as CIQUAL's energy column. Only nutrients with a range get a share.
 
 ### Display
 
@@ -66,14 +62,19 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Amounts are rounded by size and drop trailing zeros (`amount` filter).
 - Targets show their type (PRI, AI, safe and adequate); missing targets and missing limits say why.
 - The energy breakdown is shown on the day page, not the profile: `accounts` must not import `nutrients`.
+- Macronutrient limit notes come from each nutrient's own opinion, never from the UL overview: protein (2012: too little data, twice the PRI safe for adults), sugars (2022: no safe level). The others show none.
 - Energy eaten is a plain line in the readings (kJ and kcal): no tile, bar, colour, "remaining" or "% of need". Nothing may reward eating less.
+- Range tiles show the share as "E%" (not "%", which means "of the target" on every other tile), rounded like the readings (`amount`), so a tile never shows "35" for 35.2 % while marked above. Within the range fills the tile; outside it is dotted and neutral, never rust: being outside a range is not being over a limit.
+- Macronutrients have their own readings table; the "Readings" table keeps minerals and vitamins only. Rows come from one partial (`_reading_row.html`).
+- Energy eaten is shown under the macronutrients table, where it explains the shares, and away from the energy need note, so the two are not read as "eaten vs need".
 - Carbohydrate and fat tiles show the share of the day's energy against EFSA's range (below, within, above). The shares don't add up to 100%: the regulation's energy also counts fibre, alcohol, polyols and organic acids.
 
 ## Science to re-check
 
 Values that come from a dated source and may change when the science is updated.
 Suggested check: twice a year. Last checked: December 2026.
-How: compare the version or year below with the source's current page. A change goes in a new migration, never in an edit to an applied one.
+How: compare the version or year below with the source's current page. A change goes in a new migration, never in an edit to an applied one. 
+Sugars: EFSA 2022 (no UL, no safe level; added and free sugars as low as possible). Lives in `journal/summary.py` (`NO_TARGET_NOTES`, `MACRO_NO_LIMIT_NOTES`).
 
 ### Upper limits
 

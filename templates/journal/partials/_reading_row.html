@@ -1,0 +1,45 @@
+{% load i18n journal_tags %}
+{% with nutrient=total.nutrient unit=total.nutrient.short_unit %}
+    <tr class="readings__row{% if total.status == 'over' %} readings__row--over{% endif %}">
+        <th scope="row">
+            <span class="readings__symbol">{{ nutrient.symbol }}</span> {{ nutrient.name }}
+        </th>
+        <td data-label="{% translate 'Eaten' %}">
+            {% if total.lower_bound and total.logged %}≥ {% endif %}{{ total.amount|amount }} <abbr title="{{ nutrient.get_unit_display }}">{{ unit }}</abbr>
+            {% if total.percent is not None %}<span class="readings__muted">({{ total.percent }}%)</span>{% endif %}
+            {% if total.energy_share is not None %}<span class="readings__muted">({% blocktranslate with share=total.energy_share|amount %}{{ share }}% of energy{% endblocktranslate %})</span>{% endif %}
+            {% if total.below_detection %}<span class="readings__flag" title="{% translate 'Includes foods below the detection limit' %}">*</span>{% endif %}
+            {% if total.missing_data %}<span class="readings__flag" title="{% translate 'Includes foods without data' %}">†</span>{% endif %}
+            {% if total.lower_bound and total.logged %}<span class="readings__note">{{ total.lower_bound_note }}</span>{% endif %}
+            {% if total.salt_grams is not None and total.logged %}<span class="readings__note">≈ {{ total.salt_grams|amount }} g {% translate "salt" %}</span>{% endif %}
+            {% if total.component and total.logged %}<span class="readings__note">{% blocktranslate with name=total.component.name|lower amount=total.limited_amount|amount unit=total.component.short_unit %}of which {{ name }} {{ amount }} {{ unit }}{% endblocktranslate %}</span>{% endif %}
+            {% if total.range_status_note %}<span class="readings__note">{{ total.range_status_note }}</span>{% endif %}
+        </td>
+        <td data-label="{% translate 'Target' %}">
+            {% if total.intake_range %}
+                {% blocktranslate with min=total.intake_range.min_percent max=total.intake_range.max_percent %}{{ min }}–{{ max }}% of energy{% endblocktranslate %}
+                <span class="readings__muted" title="{% translate 'Reference intake range' %}">{% translate "RI" %}</span>
+            {% elif total.target is not None %}
+                {{ total.target|amount }} {{ unit }}
+                {% if total.target_label %}<span class="readings__muted" title="{{ total.target_title }}">{{ total.target_label }}</span>{% endif %}
+                {% if total.target_note %}<span class="readings__note">{{ total.target_note }}</span>{% endif %}
+            {% else %}
+                <span class="readings__muted">{% translate "no official value" %}</span>
+                <span class="readings__note">{{ total.no_target_reason }}</span>
+            {% endif %}
+        </td>
+        <td data-label="{% translate 'Upper limit' %}">
+            {% for limit in total.limit_rows %}
+                <span class="readings__limit">
+                    {{ limit.amount|amount }} {{ limit.unit }}{% if limit.subject %} {{ limit.subject }}{% endif %}
+                    <span class="readings__muted">({{ limit.kind }}{% if limit.scope %}, {{ limit.scope }}{% endif %})</span>
+                    {% if forloop.first and total.status == "over" %}<strong class="readings__over">{% translate "over" %}</strong>{% endif %}
+                </span>
+            {% empty %}
+                <span class="readings__muted">—</span>
+                <span class="readings__note">{{ total.no_limit_note }}</span>
+            {% endfor %}
+        </td>
+    </tr>
+{% endwith %}
+
