@@ -10,6 +10,9 @@ MISSING = frozenset({"", "-"})
 LOWER_BOUNDS: dict[str, str] = {
     "niacin": _("tryptophan not counted"),
 }
+DATA_NOTES: dict[str, str] = {
+    "vitamin_e": _("for some foods, CIQUAL's value may include other forms of vitamin E"),
+}
 TRACES = "traces"
 
 
