@@ -4,6 +4,7 @@ from itertools import count
 
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from django.utils import timezone
 
 from minersAll.accounts.models import Condition, HealthUser
 from minersAll.nutrients.models import (
@@ -19,7 +20,7 @@ _usernames = count(1)
 
 
 def birth_date_for_age(age):
-    today = date.today()
+    today = timezone.localdate()
     return date(today.year - age, today.month, 1)
 
 
@@ -296,7 +297,14 @@ class SeedDataTests(TestCase):
             EnergyRequirement.objects.gap_for(make_user(age=16, activity_level="very_active")),
             ENERGY_GAP_ACTIVITY,
         )
+        self.assertEqual(
+            EnergyRequirement.objects.gap_for(make_user(age=34, activity_level="")),
+            ENERGY_GAP_ACTIVITY,
+        )
         self.assertIsNone(EnergyRequirement.objects.gap_for(make_user()))
+
+    def test_incomplete_activity_level_returns_no_energy_breakdown(self):
+        self.assertIsNone(EnergyRequirement.objects.breakdown_for(make_user(age=34, activity_level="")))
 
     def test_extra_energy_does_not_invent_a_missing_energy_value(self):
         very_active_teen = make_user(age=16, activity_level="very_active")

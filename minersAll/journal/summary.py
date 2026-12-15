@@ -1,15 +1,36 @@
+from __future__ import annotations
+
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
+from enum import Enum
+from typing import TYPE_CHECKING, Literal
 
 from django.utils.translation import gettext_lazy as _
 
 from minersAll.foods.ciqual import LOWER_BOUNDS, DATA_NOTES
 from minersAll.foods.models import FoodNutrient
 from minersAll.journal.models import FoodLog
-from minersAll.nutrients.models import EnergyRequirement, IntakeRange, Nutrient, NutrientRequirement, UpperLimit
-from minersAll.nutrients.querysets import ENERGY_GAP_ACTIVITY, ENERGY_GAP_AGE, KJ_PER_KCAL
+from minersAll.nutrients.models import (
+    EnergyRequirement,
+    IntakeRange,
+    Nutrient,
+    NutrientRequirement,
+    UpperLimit,
+)
+from minersAll.nutrients.querysets import (
+    ENERGY_GAP_ACTIVITY,
+    ENERGY_GAP_AGE,
+    KJ_PER_KCAL,
+    EnergyBreakdown,
+    ProfileUser,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 HUNDRED = Decimal("100")
+MG_PER_GRAM = Decimal("1000")
 
 # EU food labelling rule (Regulation (EU) No 1169/2011, Annex I): salt = sodium × 2.5.
 SODIUM = "sodium"
@@ -18,66 +39,70 @@ SALT_PER_SODIUM = Decimal("2.5")
 # Energy per gram, from the same EU rule (Regulation (EU) No 1169/2011,
 # Annex XIV), so the shares match CIQUAL's energy column, which uses it too.
 # Only nutrients with a reference intake range need one.
-KJ_PER_GRAM = {
+KJ_PER_GRAM: dict[str, Decimal] = {
     "carbohydrate": Decimal("17"),
     "fat": Decimal("37"),
 }
 
-TARGET_LABELS = {
+TARGET_LABELS: dict[str, str] = {
     NutrientRequirement.ValueType.PRI: _("PRI"),
     NutrientRequirement.ValueType.AI: _("AI"),
     NutrientRequirement.ValueType.SAFE_AND_ADEQUATE: _("safe and adequate"),
 }
 
 # Short notes shown under a target, where the number needs context to be read right.
-TARGET_NOTES = {
+TARGET_NOTES: dict[str, str] = {
     "vitamin_d": _("assumes little sun"),
 }
 
 # Why a nutrient has no target for this user. Only per-MJ targets (thiamin,
 # niacin) can be missing: every other target has an EFSA row from 15 years up.
-NO_TARGET_REASONS = {
+NO_TARGET_REASONS: dict[str, str] = {
     ENERGY_GAP_AGE: _("depends on your energy need, which EFSA doesn't give for your age"),
     ENERGY_GAP_ACTIVITY: _("depends on your energy need, which EFSA doesn't give for your activity level at your age"),
 }
-NO_TARGET_FALLBACK = _("no EFSA value for your age group")
+NO_TARGET_FALLBACK: str = _("no EFSA value for your age group")
 # Nutrients with no target for everyone, whatever the profile.
-NO_TARGET_NOTES = {
+NO_TARGET_NOTES: dict[str, str] = {
     # EFSA (2022): no UL and no safe level; added and free sugars "as low as
     # possible". CIQUAL's column is total sugars, fruit and milk sugars included.
     "sugars": _("EFSA advises as little added and free sugar as possible; this total includes fruit and milk sugars"),
 }
 
 # How a share of energy compares with EFSA's reference intake range.
-RANGE_LABELS = {
+RANGE_LABELS: dict[str, str] = {
     "below": _("below EFSA's range of %(min)s–%(max)s%% of energy"),
     "within": _("within EFSA's range of %(min)s–%(max)s%% of energy"),
     "above": _("above EFSA's range of %(min)s–%(max)s%% of energy"),
 }
 # The same, short, for the readings table, where the range is in the next column.
-RANGE_NOTES = {
+RANGE_NOTES: dict[str, str] = {
     "below": _("below the range"),
     "within": _("within the range"),
     "above": _("above the range"),
 }
-NO_SHARE_LABEL = _("needs the energy of the foods eaten, which the food data doesn't give")
+NO_SHARE_LABEL: str = _("needs the energy of the foods eaten, which the food data doesn't give")
 
 # Why a nutrient has no upper limit, from EFSA's overview of upper limits
 # (version 11, August 2025): "No adequate data to derive a UL" for all but B12,
 # which has "No defined adverse effects".
-NO_LIMIT_NOTES = {
+NO_LIMIT_NOTES: dict[str, str] = {
     "vitamin_b12": _("no adverse effects defined"),
 }
-NO_LIMIT_FALLBACK = _("too little data to set one")
+NO_LIMIT_FALLBACK: str = _("too little data to set one")
 # Macronutrients are not in EFSA's overview of upper limits: each note comes
 # from the nutrient's own opinion, and a macronutrient without one shows none.
-MACRO_NO_LIMIT_NOTES = {
+MACRO_NO_LIMIT_NOTES: dict[str, str] = {
     # EFSA protein opinion (2012): too little data for a UL; up to twice the
     # PRI is eaten by some active, healthy adults and considered safe.
     "protein": _("too little data to set one; twice the PRI is considered safe for adults"),
     # EFSA sugars opinion (2022): neither a UL nor a safe level could be set.
     "sugars": _("no safe level could be set"),
 }
+
+
+class _Unset(Enum):
+    TOKEN = 0
 
 
 @dataclass
@@ -90,7 +115,7 @@ class LimitRow:
     scope: str     # e.g. "supplements and fortified foods only"
 
 
-def describe_limit(nutrient, limit):
+def describe_limit(nutrient: Nutrient, limit: UpperLimit) -> LimitRow:
     if limit.measured_on is not None:
         unit, subject = limit.measured_on.short_unit, limit.measured_on.name.lower()
     elif limit.applies_to == UpperLimit.AppliesTo.FORM:
@@ -123,7 +148,7 @@ class NutrientTotal:
     missing_data: bool
     limited_amount: Decimal | None = None
     target_type: str = ""
-    limits: list = field(default_factory=list)
+    limits: list[UpperLimit] = field(default_factory=list)
     lower_bound_note: str = ""
     data_note: str = ""
     no_target_reason: str = ""
@@ -131,7 +156,7 @@ class NutrientTotal:
     day_energy_kj: Decimal | None = None
 
     @property
-    def is_over_limit(self):
+    def is_over_limit(self) -> bool:
         return (
             self.limit is not None
             and self.limited_amount is not None
@@ -139,7 +164,7 @@ class NutrientTotal:
         )
 
     @property
-    def status(self):
+    def status(self) -> str:
         if not self.logged:
             return self.EMPTY
         if self.is_over_limit:
@@ -151,14 +176,14 @@ class NutrientTotal:
         return self.IN_RANGE
 
     @property
-    def energy_share(self):
+    def energy_share(self) -> Decimal | None:
         kj_per_gram = KJ_PER_GRAM.get(self.nutrient.code)
         if kj_per_gram is None or not self.day_energy_kj:
             return None
         return self.amount * kj_per_gram / self.day_energy_kj * HUNDRED
 
     @property
-    def range_status(self):
+    def range_status(self) -> str | None:
         share = self.energy_share
         if self.intake_range is None or share is None:
             return None
@@ -169,7 +194,7 @@ class NutrientTotal:
         return self.WITHIN
 
     @property
-    def range_status_label(self):
+    def range_status_label(self) -> str:
         """How the share compares with the range, or why there is no share."""
         if self.intake_range is None or not self.logged:
             return ""
@@ -181,7 +206,7 @@ class NutrientTotal:
         }
 
     @property
-    def range_status_note(self):
+    def range_status_note(self) -> str:
         """Short form of range_status_label, for the readings table."""
         status = self.range_status
         if status is None:
@@ -189,20 +214,20 @@ class NutrientTotal:
         return RANGE_NOTES[status]
 
     @property
-    def kcal(self):
+    def kcal(self) -> Decimal | None:
         """The same energy in kcal, for the energy row only."""
         if self.nutrient.kind != Nutrient.Kind.ENERGY:
             return None
         return self.amount / KJ_PER_KCAL
 
     @property
-    def percent(self):
+    def percent(self) -> int | None:
         if not self.target:
             return None
         return int(self.amount / self.target * HUNDRED)
 
     @property
-    def fill(self):
+    def fill(self) -> int:
         if self.range_status == self.WITHIN:
             return 100
         if self.percent is None:
@@ -210,32 +235,32 @@ class NutrientTotal:
         return min(self.percent, 100)
 
     @property
-    def lower_bound(self):
+    def lower_bound(self) -> bool:
         return bool(self.lower_bound_note)
 
     @property
-    def salt_grams(self):
+    def salt_grams(self) -> Decimal | None:
         if self.nutrient.code != SODIUM:
             return None
-        return self.amount * SALT_PER_SODIUM / 1000
+        return self.amount * SALT_PER_SODIUM / MG_PER_GRAM
 
     @property
-    def target_label(self):
+    def target_label(self) -> str:
         return TARGET_LABELS.get(self.target_type, "")
 
     @property
-    def target_title(self):
+    def target_title(self) -> str:
         """Full name of the target type, for a tooltip: "Population reference intake"."""
         if not self.target_type:
             return ""
-        return NutrientRequirement.ValueType(self.target_type).label
+        return str(NutrientRequirement.ValueType(self.target_type).label)
 
     @property
-    def target_note(self):
+    def target_note(self) -> str:
         return TARGET_NOTES.get(self.nutrient.code, "")
 
     @property
-    def no_limit_note(self):
+    def no_limit_note(self) -> str:
         if self.limits:
             return ""
         if self.nutrient.kind == Nutrient.Kind.MACRONUTRIENT:
@@ -245,43 +270,65 @@ class NutrientTotal:
         return NO_LIMIT_NOTES.get(self.nutrient.code, NO_LIMIT_FALLBACK)
 
     @property
-    def limit_rows(self):
+    def limit_rows(self) -> list[LimitRow]:
         return [describe_limit(self.nutrient, limit) for limit in self.limits]
 
     @property
-    def component(self):
+    def component(self) -> Nutrient | None:
         """The component a limit is measured on (retinol), or None."""
         if self.limit is None:
             return None
         return self.limit.measured_on
 
 
-def daily_summary(user, day):
-    logs = list(FoodLog.objects.filter(user=user, eaten_on=day))
-    values = {
-        (value.food_id, value.nutrient_id): value
-        for value in FoodNutrient.objects.filter(food_id__in={log.food_id for log in logs})
-    }
+def daily_summary(
+    user: ProfileUser,
+    day: date,
+    *,
+    logs: Sequence[FoodLog] | None = None,
+    energy: EnergyBreakdown | None | Literal[_Unset.TOKEN] = _Unset.TOKEN,
+) -> list[NutrientTotal]:
+    resolved_logs = (
+        list(FoodLog.objects.filter(user=user, eaten_on=day))
+        if logs is None
+        else list(logs)
+    )
+    if resolved_logs:
+        values = {
+            (value.food_id, value.nutrient_id): value
+            for value in FoodNutrient.objects.filter(
+                food_id__in={log.food_id for log in resolved_logs}
+            )
+        }
+    else:
+        values = {}
+
     requirements = NutrientRequirement.objects.by_nutrient_for_user(user)
     limits = UpperLimit.objects.every_form_by_nutrient_for_user(user)
     ranges = {row.nutrient_id: row for row in IntakeRange.objects.for_age_and_sex(user.age, user.sex)}
-    mj_per_day = EnergyRequirement.objects.mj_for_user(user)
+
+    resolved_energy = (
+        EnergyRequirement.objects.breakdown_for(user)
+        if isinstance(energy, _Unset)
+        else energy
+    )
+    mj_per_day = resolved_energy.total if resolved_energy is not None else None
     # Only asked when the energy value is missing, so a normal day costs no query.
     energy_gap = EnergyRequirement.objects.gap_for(user) if mj_per_day is None else None
 
-    totals = {}
+    totals: dict[int, NutrientTotal] = {}
     for nutrient in Nutrient.objects.all():
         amount = Decimal("0")
         below_detection = False
         missing_data = False
 
-        for log in logs:
+        for log in resolved_logs:
             value = values.get((log.food_id, nutrient.id))
             if value is None:
                 missing_data = True
             elif value.qualifier != FoodNutrient.Qualifier.EXACT:
                 below_detection = True
-            else:
+            elif value.amount_per_100g is not None:
                 amount += value.amount_per_100g * log.grams / HUNDRED
 
         requirement = requirements.get(nutrient.id)
@@ -292,7 +339,7 @@ def daily_summary(user, day):
             amount=amount,
             target=target,
             limit=nutrient_limits[0] if nutrient_limits else None,
-            logged=bool(logs),
+            logged=bool(resolved_logs),
             below_detection=below_detection,
             missing_data=missing_data,
             target_type=requirement.value_type if requirement else "",
@@ -314,23 +361,30 @@ def daily_summary(user, day):
     return [total for total in totals.values() if total.nutrient.component_of_id is None]
 
 
-def no_target_reason(nutrient, requirement, target, energy_gap, intake_range):
+def no_target_reason(
+    nutrient: Nutrient,
+    requirement: NutrientRequirement | None,
+    target: Decimal | None,
+    energy_gap: str | None,
+    intake_range: IntakeRange | None,
+) -> str:
     # A range is a target too; energy never has one, by design.
     if target is not None or intake_range is not None or nutrient.kind == Nutrient.Kind.ENERGY:
         return ""
     if nutrient.code in NO_TARGET_NOTES:
         return NO_TARGET_NOTES[nutrient.code]
     if requirement is not None and requirement.basis == NutrientRequirement.Basis.PER_MJ:
-        return NO_TARGET_REASONS.get(energy_gap, NO_TARGET_FALLBACK)
+        return NO_TARGET_REASONS.get(energy_gap or "", NO_TARGET_FALLBACK)
     return NO_TARGET_FALLBACK
 
 
-def limited_amount(total, totals):
+def limited_amount(total: NutrientTotal, totals: dict[int, NutrientTotal]) -> Decimal | None:
     limit = total.limit
     if limit is None:
         return None
     if limit.measured_on_id is not None:
-        return totals[limit.measured_on_id].amount
+        component_total = totals.get(limit.measured_on_id)
+        return component_total.amount if component_total is not None else None
     if limit.applies_to == UpperLimit.AppliesTo.ALL:
         return total.amount
     return None

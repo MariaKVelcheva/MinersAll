@@ -1,6 +1,18 @@
+from __future__ import annotations
+
+from typing import TypedDict
+
 from django.utils.translation import gettext_lazy as _
 
-SCIENCE_NOTES = {
+
+class ScienceNote(TypedDict):
+    question: str
+    text: str
+    source: str
+    url: str
+
+
+SCIENCE_NOTES: dict[str, ScienceNote] = {
     "date_of_birth": {
         "question": _("Why your date of birth?"),
         "text": _(
@@ -34,7 +46,7 @@ SCIENCE_NOTES = {
     },
     "extra_energy_kcal": {
         "question": _("What does extra energy change?"),
-                "text": _(
+        "text": _(
             "Thiamin (B1) and niacin (B3) help your body turn food into energy, "
             "so EFSA sets them per megajoule of energy you use. Your activity "
             "level gives EFSA's estimate; if you know you burn more (heavy "

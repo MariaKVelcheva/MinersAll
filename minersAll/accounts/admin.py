@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.utils.translation import gettext_lazy as _
@@ -14,6 +16,7 @@ class HealthUserAdmin(UserAdmin):
                 "date_of_birth",
                 "sex",
                 "activity_level",
+                "extra_energy_kcal",
                 "conditions",
             )
         }),

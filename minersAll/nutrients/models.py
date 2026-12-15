@@ -1,12 +1,24 @@
+from __future__ import annotations
+
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from django.db import models
 from django.db.models import F, Q
 from django.utils.translation import gettext_lazy as _
 
 from minersAll.accounts.models import Sex
-from minersAll.nutrients.querysets import (PopulationQuerySet, ConditionalQuerySet,
-                                           RequirementQuerySet, UpperLimitQuerySet, EnergyQuerySet)
+from minersAll.nutrients.querysets import (
+    EnergyQuerySet,
+    PopulationQuerySet,
+    RequirementQuerySet,
+    UpperLimitQuerySet,
+)
+
+if TYPE_CHECKING:
+    from minersAll.nutrients.querysets import ProfileUser
+
+AMOUNT_PRECISION = Decimal("0.01")
 
 
 class Source(models.Model):
@@ -19,7 +31,7 @@ class Source(models.Model):
         verbose_name = _("source")
         verbose_name_plural = _("sources")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.title} ({self.year})"
 
 
@@ -90,17 +102,16 @@ class Nutrient(models.Model):
         verbose_name = _("nutrient")
         verbose_name_plural = _("nutrients")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
+    @property
+    def short_unit(self) -> str:
+        return self.SHORT_UNITS.get(self.unit, self.unit)
 
     @property
-    def short_unit(self):
-        return self.SHORT_UNITS[self.unit]
-
-    @property
-    def base_unit(self):
-        return self.BASE_UNITS[self.unit]
+    def base_unit(self) -> str:
+        return self.BASE_UNITS.get(self.unit, self.unit)
 
 
 class PopulationGroup(models.Model):
@@ -137,7 +148,7 @@ class PopulationGroup(models.Model):
         ]
 
     @property
-    def age_range(self):
+    def age_range(self) -> str:
         if self.age_max is None:
             return f"{self.age_min}+"
         return f"{self.age_min}–{self.age_max}"
@@ -184,20 +195,20 @@ class NutrientRequirement(PopulationGroup):
         verbose_name = _("nutrient requirement")
         verbose_name_plural = _("nutrient requirements")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.nutrient} {self.sex or '*'} {self.age_range}: {self.amount}"
 
-    def daily_amount(self, user):
+    def daily_amount(self, user: ProfileUser) -> Decimal | None:
         if self.basis == self.Basis.PER_DAY:
             return self.amount
         return self.amount_for_energy(EnergyRequirement.objects.mj_for_user(user))
 
-    def amount_for_energy(self, mj_per_day):
+    def amount_for_energy(self, mj_per_day: Decimal | None) -> Decimal | None:
         if self.basis == self.Basis.PER_DAY:
             return self.amount
         if mj_per_day is None:
             return None
-        return (self.amount * mj_per_day).quantize(Decimal("0.01"))
+        return (self.amount * mj_per_day).quantize(AMOUNT_PRECISION)
 
 
 class UpperLimit(PopulationGroup):
@@ -264,7 +275,7 @@ class UpperLimit(PopulationGroup):
         verbose_name = _("upper limit")
         verbose_name_plural = _("upper limits")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"UL {self.nutrient} {self.sex or '*'} {self.age_range}: {self.amount}"
 
 
@@ -294,7 +305,7 @@ class IntakeRange(PopulationGroup):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.nutrient} {self.sex or '*'} {self.age_range}: {self.min_percent}–{self.max_percent}% E"
 
 
@@ -309,7 +320,7 @@ class EnergyRequirement(PopulationGroup):
         verbose_name = _("energy requirement")
         verbose_name_plural = _("energy requirements")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.sex or '*'} {self.age_range}, PAL {self.pal}: {self.mj_per_day} MJ"
 
 
@@ -338,6 +349,6 @@ class EnergyIncrement(models.Model):
         verbose_name = _("energy increment")
         verbose_name_plural = _("energy increments")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.condition}: +{self.mj_per_day} MJ"
 

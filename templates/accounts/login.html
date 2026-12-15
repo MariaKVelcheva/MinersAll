@@ -12,24 +12,25 @@
         <h1 class="page-title">{% translate "Log in" %}</h1>
         <p class="page-intro">{% translate "Welcome back to the lab." %}</p>
 
-        <form class="form" method="post" novalidate>
-            {% csrf_token %}
-            {% if form.non_field_errors %}
-                <div class="form-errors">
-                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
-                </div>
-            {% endif %}
+        <div class="auth-card">
+            <form class="form" method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="form-errors">
+                        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                    </div>
+                {% endif %}
 
-            {% for field in form %}
-                {% include "common/partials/_field.html" with field=field %}
-            {% endfor %}
+                {% for field in form %}
+                    {% include "common/partials/_field.html" with field=field %}
+                {% endfor %}
 
-            <input type="hidden" name="next" value="{{ next }}">
-            <button class="button button--full" type="submit">{% translate "Log in" %}</button>
-        </form>
+                <input type="hidden" name="next" value="{{ next }}">
+                <button class="button button--full" type="submit">{% translate "Log in" %}</button>
+            </form>
+        </div>
 
         <p class="auth__switch">
-            {% translate "New here?" %} <a href="{% url 'signup' %}">{% translate "Create an account" %}</a>
             {% translate "New here?" %} <a href="{% url 'signup' %}">{% translate "Create an account" %}</a>
         </p>
     </div>

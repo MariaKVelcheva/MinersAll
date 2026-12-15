@@ -3,7 +3,7 @@ The element tile that names each page.
 Usage (translate the words first, then pass them in):
 {% translate "Log in" as page_name %}
 {% translate "Lithium" as element_name %}
-{% include "common/_page_tile.html" with number=3 symbol="Li" name=page_name element=element_name %}
+{% include "common/partials/_page_tile.html" with number=3 symbol="Li" name=page_name element=element_name %}
 {% endcomment %}
 <div class="page-tile" aria-hidden="true">
     <div class="tile" style="--fill: 0%">

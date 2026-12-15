@@ -1,12 +1,25 @@
+from __future__ import annotations
+
 from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 MAX_EXTRA_ENERGY_KCAL = 1000
+
+
+def calculate_age(date_of_birth: date, on_date: date | None = None) -> int:
+    """Return whole completed years between date_of_birth and on_date (local date by default)."""
+    reference_date = on_date if on_date is not None else timezone.localdate()
+    had_birthday = (reference_date.month, reference_date.day) >= (
+        date_of_birth.month,
+        date_of_birth.day,
+    )
+    return reference_date.year - date_of_birth.year - (0 if had_birthday else 1)
 
 
 class Sex(models.TextChoices):
@@ -40,7 +53,7 @@ class Condition(models.Model):
         verbose_name = _("condition")
         verbose_name_plural = _("conditions")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -137,30 +150,25 @@ class HealthUser(AbstractUser):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.username
 
-    def get_full_name(self):
+    def get_full_name(self) -> str:
         return self.username
 
-    def get_short_name(self):
+    def get_short_name(self) -> str:
         return self.username
 
     @property
-    def age(self):
+    def age(self) -> int | None:
         if not self.date_of_birth:
             return None
-        today = date.today()
-        had_birthday = (today.month, today.day) >= (
-            self.date_of_birth.month,
-            self.date_of_birth.day,
-        )
-        return today.year - self.date_of_birth.year - (0 if had_birthday else 1)
+        return calculate_age(self.date_of_birth)
 
     @property
-    def physical_activity_level(self):
+    def physical_activity_level(self) -> Decimal | None:
         return self.PAL_VALUES.get(self.activity_level)
 
     @property
-    def has_complete_profile(self):
+    def has_complete_profile(self) -> bool:
         return bool(self.date_of_birth and self.sex and self.activity_level)

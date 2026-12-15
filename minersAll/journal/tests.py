@@ -2,10 +2,11 @@ from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 
-from django.db import IntegrityError, connection
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from minersAll.accounts.models import HealthUser
 from minersAll.foods.models import Food, FoodNutrient
@@ -16,7 +17,7 @@ from minersAll.journal.summary import NutrientTotal, daily_summary
 from minersAll.journal.templatetags.journal_tags import amount
 from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement, IntakeRange
 
-TODAY = date.today()
+TODAY = timezone.localdate()
 
 
 def birth_date_for_age(age):
@@ -368,7 +369,7 @@ class FoodLogModelTests(TestCase):
     def test_grams_must_be_positive(self):
         user = HealthUser.objects.create_user("kiara", "kiara@example.com", "Graphite-Chalk-26")
         food = Food.objects.create(ciqual_code=1, name_en="Lentils, cooked")
-        with self.assertRaises(IntegrityError):
+        with self.assertRaises(IntegrityError), transaction.atomic():
             FoodLog.objects.create(user=user, food=food, grams=Decimal("0"))
 
 
@@ -500,6 +501,15 @@ class JournalViewTests(TestCase):
         self.assertContains(response, "status--error")
         self.assertFalse(FoodLog.objects.exists())
 
+    def test_invalid_calendar_date_returns_404(self):
+        self.assertEqual(self.client.get("/journal/2026-02-30/").status_code, 404)
+
+    def test_invalid_food_choice_shows_food_error(self):
+        response = self.htmx_post(reverse("journal_add", args=[TODAY]), {"food": 999999, "grams": "100"})
+        self.assertContains(response, "status--error")
+        self.assertContains(response, "no longer available")
+        self.assertFalse(FoodLog.objects.exists())
+
     def test_removing_your_own_food(self):
         log = FoodLog.objects.create(user=self.user, food=self.lentils, grams=Decimal("100"))
         self.htmx_post(reverse("journal_remove", args=[log.pk]), {})
@@ -614,5 +624,10 @@ class AmountFilterTests(SimpleTestCase):
 
     def test_nothing_stays_nothing(self):
         self.assertEqual(amount(None), "")
+
+    def test_invalid_or_non_finite_values_return_empty(self):
+        for raw in ("not-a-number", Decimal("NaN"), Decimal("Infinity")):
+            with self.subTest(raw=raw):
+                self.assertEqual(amount(raw), "")
 
 

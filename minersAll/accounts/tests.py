@@ -4,21 +4,22 @@ from decimal import Decimal
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.middleware import SessionMiddleware
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 
 from minersAll.accounts.forms import OnboardingForm
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
-from minersAll.accounts.models import Condition, HealthUser, MAX_EXTRA_ENERGY_KCAL
+from minersAll.accounts.models import Condition, HealthUser, MAX_EXTRA_ENERGY_KCAL, calculate_age
 
 PASSWORD = "Graphite-Chalk-26"
 
 
 def years_ago(years, days=0):
-    today = date.today()
+    today = timezone.localdate()
     try:
         birthday = today.replace(year=today.year - years)
     except ValueError:
@@ -67,8 +68,12 @@ class HealthUserModelTests(TestCase):
     def test_database_refuses_extra_energy_above_the_maximum(self):
         user = make_user()
         user.extra_energy_kcal = MAX_EXTRA_ENERGY_KCAL + 1
-        with self.assertRaises(IntegrityError):
+        with self.assertRaises(IntegrityError), transaction.atomic():
             user.save()
+
+    def test_calculate_age_uses_reference_date(self):
+        self.assertEqual(calculate_age(date(2000, 6, 15), on_date=date(2026, 6, 14)), 25)
+        self.assertEqual(calculate_age(date(2000, 6, 15), on_date=date(2026, 6, 15)), 26)
 
     def test_activity_level_maps_to_efsa_pal(self):
         self.assertEqual(HealthUser(activity_level="moderate").physical_activity_level, Decimal("1.6"))
@@ -124,7 +129,7 @@ class OnboardingFormTests(TestCase):
         self.assertIn("date_of_birth", form.errors)
 
     def test_future_date_of_birth_is_rejected(self):
-        tomorrow = date.today() + timedelta(days=1)
+        tomorrow = timezone.localdate() + timedelta(days=1)
         form = self.make_form(date_of_birth=tomorrow.isoformat())
         self.assertIn("date_of_birth", form.errors)
 
@@ -166,6 +171,10 @@ class AccountViewTests(TestCase):
         })
         self.assertRedirects(response, reverse("onboarding"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), HealthUser.objects.get().pk)
+
+    def test_login_page_shows_signup_link_once(self):
+        response = self.client.get(reverse("login"))
+        self.assertEqual(response.content.decode().count("New here?"), 1)
 
     def test_login_with_incomplete_profile_goes_to_onboarding(self):
         make_user()

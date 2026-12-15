@@ -6,6 +6,7 @@ from pathlib import Path
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
+from django.utils import translation
 from openpyxl import Workbook
 
 from minersAll.foods.ciqual import CiqualValueError, parse_value
@@ -87,6 +88,28 @@ class ParseValueTests(SimpleTestCase):
         with self.assertRaises(CiqualValueError):
             parse_value("about 3")
 
+    def test_negative_and_non_finite_values_are_refused(self):
+        for raw in ("-1", "NaN", "Infinity", "-Infinity"):
+            with self.subTest(raw=raw):
+                with self.assertRaises(CiqualValueError):
+                    parse_value(raw)
+
+    def test_traces_are_case_insensitive(self):
+        self.assertEqual(parse_value("Traces"), (None, Qualifier.TRACES))
+
+
+class LocalizedFoodNameTests(SimpleTestCase):
+
+    def test_name_handles_deactivated_translations_and_french(self):
+        food = Food(ciqual_code=1, name_en="Carrot", name_fr="Carotte")
+        group = FoodGroup(code="02", name_en="Vegetables", name_fr="Légumes")
+        with translation.override(None):
+            self.assertEqual(food.name, "Carrot")
+            self.assertEqual(group.name, "Vegetables")
+        with translation.override("fr"):
+            self.assertEqual(food.name, "Carotte")
+            self.assertEqual(group.name, "Légumes")
+
 
 class ImportCommandTests(TestCase):
     def run_import(self, **kwargs):
@@ -161,4 +184,33 @@ class ImportCommandTests(TestCase):
             with self.subTest(code=code):
                 value = carrot.nutrients.get(nutrient__code=code)
                 self.assertEqual(value.amount_per_100g, Decimal("1.5"))
+
+    def test_reimport_updates_existing_food_name(self):
+        self.run_import()
+        updated_rows = [list(row) for row in ROWS]
+        updated_rows[0][7] = "Carrot, fresh, raw"
+        self.run_import(rows=updated_rows)
+        self.assertEqual(Food.objects.get(ciqual_code=20009).name_en, "Carrot, fresh, raw")
+
+    def test_missing_or_corrupt_file_stops_with_command_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / "missing.xlsx"
+            with self.assertRaises(CommandError):
+                call_command("import_ciqual", str(missing), stdout=StringIO())
+
+            corrupt = Path(folder) / "corrupt.xlsx"
+            corrupt.write_text("not an excel file", encoding="utf-8")
+            with self.assertRaises(CommandError):
+                call_command("import_ciqual", str(corrupt), stdout=StringIO())
+
+    def test_empty_sheet_or_invalid_code_stops_with_command_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            empty_path = write_workbook(folder, rows=[], header=[])
+            with self.assertRaisesMessage(CommandError, "empty"):
+                call_command("import_ciqual", str(empty_path), stdout=StringIO())
+
+        bad_rows = [list(ROWS[0])]
+        bad_rows[0][6] = "not-a-number"
+        with self.assertRaises(CommandError):
+            self.run_import(rows=bad_rows)
 

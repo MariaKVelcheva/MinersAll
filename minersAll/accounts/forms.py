@@ -1,8 +1,19 @@
+from __future__ import annotations
+
+from datetime import date
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 
-from minersAll.accounts.models import MAX_EXTRA_ENERGY_KCAL, Condition, HealthUser, Sex
+from minersAll.accounts.models import (
+    MAX_EXTRA_ENERGY_KCAL,
+    Condition,
+    HealthUser,
+    Sex,
+    calculate_age,
+)
 
 
 class SignUpForm(UserCreationForm):
@@ -36,7 +47,7 @@ class OnboardingForm(forms.ModelForm):
             "unit_preference": forms.RadioSelect,
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
         for name in self.REQUIRED_FIELDS:
             self.fields[name].required = True
@@ -44,9 +55,9 @@ class OnboardingForm(forms.ModelForm):
         self.fields["sex"].choices = Sex.choices
         self.fields["activity_level"].choices = HealthUser.ActivityLevel.choices
 
-    def clean_date_of_birth(self):
-        date_of_birth = self.cleaned_data["date_of_birth"]
-        age = HealthUser(date_of_birth=date_of_birth).age
+    def clean_date_of_birth(self) -> date:
+        date_of_birth: date = self.cleaned_data["date_of_birth"]
+        age = calculate_age(date_of_birth)
         if age < 0:
             raise forms.ValidationError(_("Date of birth cannot be in the future."))
         if age < self.MIN_AGE:
@@ -56,13 +67,14 @@ class OnboardingForm(forms.ModelForm):
             )
         return date_of_birth
 
-    def clean_extra_energy_kcal(self):
-        return self.cleaned_data["extra_energy_kcal"] or 0
+    def clean_extra_energy_kcal(self) -> int:
+        value: int | None = self.cleaned_data.get("extra_energy_kcal")
+        return 0 if value is None else value
 
-    def clean(self):
-        cleaned_data = super().clean()
-        sex = cleaned_data.get("sex")
-        conditions = cleaned_data.get("conditions")
+    def clean(self) -> dict[str, object]:
+        cleaned_data = super().clean() or {}
+        sex: str | None = cleaned_data.get("sex")
+        conditions: QuerySet[Condition] | None = cleaned_data.get("conditions")
         if not sex or not conditions:
             return cleaned_data
 
