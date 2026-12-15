@@ -443,6 +443,14 @@ class JournalViewTests(TestCase):
         self.assertIn("Iron", elements_table)
         self.assertNotIn("Protein", elements_table)
 
+    def test_vitamin_e_says_ciqual_may_count_other_forms(self):
+        vitamin_e = Nutrient.objects.get(code="vitamin_e")
+        FoodNutrient.objects.create(food=self.lentils, nutrient=vitamin_e, amount_per_100g=Decimal("0.5"))
+        note = "for some foods, CIQUAL&#x27;s value may include other forms of vitamin E"
+        self.assertNotContains(self.client.get(reverse("journal")), note)
+        self.client.post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "100"})
+        self.assertContains(self.client.get(reverse("journal")), note)
+
     def test_readings_say_why_a_limit_is_missing(self):
         response = self.client.get(reverse("journal"))
         self.assertContains(response, "no adverse effects defined")

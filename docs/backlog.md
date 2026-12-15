@@ -21,7 +21,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 ## Roadmap additions
 
 - [x] Macronutrients and energy (December 2026): schema, seed (0024, 0025), import, summary, display, extra energy note rewritten. Decisions under "Decisions taken".
-- [ ] Macronutrients, later: where the macro tiles sit (below the vitamins for now); saturated fat; a protein share of energy if ever useful.
+- [ ] Macronutrients, later: check the macro tiles' position once deployed (below the vitamins for now); saturated fat if ever wanted (EFSA: as low as possible, so a "no target" tile like sugars).
 - [ ] Supplements.
 - [ ] Glycemic index warnings (`show_high_gi_warnings`): CIQUAL has no GI column, so this needs a separate, sourced GI dataset mapped to CIQUAL foods. Sugars can't stand in for GI. EFSA (2010) found the evidence on GI inconclusive: the science note must say so.
 - [ ] README.
@@ -43,6 +43,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Niacin: CIQUAL has no tryptophan, so food niacin is a lower bound of niacin equivalents. Accepted on purpose in `ACCEPTED_UNIT_DIFFERENCES`.
 - Vitamin A uses CIQUAL's "vitamin A activity" column, which follows EFSA's RE definition. The UL covers preformed vitamin A only, so retinol is imported as a hidden component (`Nutrient.component_of`) and the limit is measured on it (`UpperLimit.measured_on`).
 - Vitamin E UL cites EFSA's 2024 opinion, which kept the SCF values (changed by a new migration, 0017, not by editing 0014).
+- Vitamin E: CIQUAL 2025 gives alpha-tocopherol alone (as EFSA 2015), or, for some foods, a vitamin E content of unspecified forms, with no flag saying which. The readings say so (`DATA_NOTES` in `foods/ciqual.py`).
 - Biotin is not tracked: CIQUAL has no biotin column.
 - Pregnancy and breastfeeding add energy (`EnergyIncrement`, EFSA 2013): +2.1 MJ/day for both. Pregnancy uses the third-trimester value because the app does not know the trimester (too high is safer than too low for a target). With two increments, the higher one applies, not both.
 - Personal extra energy: increases only, 0 to 1000 kcal/day. No increment or extra creates an energy value where EFSA has none (over 79, very active teenagers).
@@ -71,7 +72,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 
 ## Science to re-check
 
-Values that come from a dated source and may change when the science is updated.
+- CIQUAL 2025 table (published by ANSES on 19 November 2025, English Excel version): no biotin, no tryptophan, the vitamin E definition, the vitamin A activity definition. A new CIQUAL release may add or change columns: the import's column and unit checks will fail loudly if it does.
 Suggested check: twice a year. Last checked: December 2026.
 How: compare the version or year below with the source's current page. A change goes in a new migration, never in an edit to an applied one. 
 Sugars: EFSA 2022 (no UL, no safe level; added and free sugars as low as possible). Lives in `journal/summary.py` (`NO_TARGET_NOTES`, `MACRO_NO_LIMIT_NOTES`).

@@ -7,6 +7,9 @@ MISSING = {"", "-"}
 LOWER_BOUNDS = {
     "niacin": _("tryptophan not counted"),
 }
+DATA_NOTES = {
+    "vitamin_e": _("for some foods, CIQUAL's value may include other forms of vitamin E"),
+}
 TRACES = "traces"
 
 

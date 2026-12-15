@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from django.utils.translation import gettext_lazy as _
 
-from minersAll.foods.ciqual import LOWER_BOUNDS
+from minersAll.foods.ciqual import LOWER_BOUNDS, DATA_NOTES
 from minersAll.foods.models import FoodNutrient
 from minersAll.journal.models import FoodLog
 from minersAll.nutrients.models import EnergyRequirement, IntakeRange, Nutrient, NutrientRequirement, UpperLimit
@@ -110,7 +110,6 @@ class NutrientTotal:
     OVER = "over"
     NO_TARGET = "no_target"
     IN_RANGE = "in_range"
-    # For nutrients with a reference intake range (carbohydrates, fat).
     BELOW = "below"
     WITHIN = "within"
     ABOVE = "above"
@@ -122,20 +121,13 @@ class NutrientTotal:
     logged: bool
     below_detection: bool
     missing_data: bool
-    # The amount the limit is compared with: the total for limits on all sources,
-    # a component's amount for limits measured on it (retinol for vitamin A),
-    # None when food can't be checked against the limit (added forms only).
     limited_amount: Decimal | None = None
     target_type: str = ""
-    # Every limit that applies, one per form (niacin has two). `limit` is the first.
     limits: list = field(default_factory=list)
-    # Why the food data can only give a lower bound (niacin), or "".
     lower_bound_note: str = ""
-    # Why there is no target, when there is none.
+    data_note: str = ""
     no_target_reason: str = ""
-    # EFSA's reference intake range, in % of the day's energy (carbohydrates, fat).
     intake_range: IntakeRange | None = None
-    # Energy eaten that day, in kJ: what the shares are a share of.
     day_energy_kj: Decimal | None = None
 
     @property
@@ -160,8 +152,6 @@ class NutrientTotal:
 
     @property
     def energy_share(self):
-        """Share of the day's energy that comes from this nutrient, in %
-        (not rounded: the range check needs the exact value)."""
         kj_per_gram = KJ_PER_GRAM.get(self.nutrient.code)
         if kj_per_gram is None or not self.day_energy_kj:
             return None
@@ -308,6 +298,7 @@ def daily_summary(user, day):
             target_type=requirement.value_type if requirement else "",
             limits=nutrient_limits,
             lower_bound_note=LOWER_BOUNDS.get(nutrient.code, ""),
+            data_note=DATA_NOTES.get(nutrient.code, ""),
             no_target_reason=no_target_reason(nutrient, requirement, target, energy_gap, ranges.get(nutrient.id)),
             intake_range=ranges.get(nutrient.id),
         )

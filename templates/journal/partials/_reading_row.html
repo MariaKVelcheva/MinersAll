@@ -11,6 +11,7 @@
             {% if total.below_detection %}<span class="readings__flag" title="{% translate 'Includes foods below the detection limit' %}">*</span>{% endif %}
             {% if total.missing_data %}<span class="readings__flag" title="{% translate 'Includes foods without data' %}">†</span>{% endif %}
             {% if total.lower_bound and total.logged %}<span class="readings__note">{{ total.lower_bound_note }}</span>{% endif %}
+                        {% if total.data_note and total.logged %}<span class="readings__note">{{ total.data_note }}</span>{% endif %}
             {% if total.salt_grams is not None and total.logged %}<span class="readings__note">≈ {{ total.salt_grams|amount }} g {% translate "salt" %}</span>{% endif %}
             {% if total.component and total.logged %}<span class="readings__note">{% blocktranslate with name=total.component.name|lower amount=total.limited_amount|amount unit=total.component.short_unit %}of which {{ name }} {{ amount }} {{ unit }}{% endblocktranslate %}</span>{% endif %}
             {% if total.range_status_note %}<span class="readings__note">{{ total.range_status_note }}</span>{% endif %}
