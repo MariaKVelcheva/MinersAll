@@ -193,7 +193,6 @@ class NutrientRequirement(PopulationGroup):
         return self.amount_for_energy(EnergyRequirement.objects.mj_for_user(user))
 
     def amount_for_energy(self, mj_per_day):
-        """Daily amount when the energy need is already known (None = unknown)."""
         if self.basis == self.Basis.PER_DAY:
             return self.amount
         if mj_per_day is None:
@@ -270,11 +269,6 @@ class UpperLimit(PopulationGroup):
 
 
 class IntakeRange(PopulationGroup):
-    """EFSA reference intake range: a share of the day's energy, not an amount.
-
-    Compared with the energy actually eaten that day, so it needs no energy
-    requirement and works for every age and activity level."""
-
     nutrient = models.ForeignKey(
         Nutrient,
         verbose_name=_("nutrient"),
@@ -320,8 +314,6 @@ class EnergyRequirement(PopulationGroup):
 
 
 class EnergyIncrement(models.Model):
-    """Extra energy a condition adds to the base energy requirement."""
-
     condition = models.OneToOneField(
         "accounts.Condition",
         verbose_name=_("condition"),

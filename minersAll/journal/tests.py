@@ -273,8 +273,6 @@ class MacronutrientSummaryTests(TestCase):
         return {total.nutrient.code: total for total in daily_summary(self.user, TODAY)}
 
     def test_share_of_energy_uses_the_eu_energy_factors(self):
-        # 30 g carbohydrates x 17 kJ = 510 kJ of 1000 kJ: 51 %.
-        # 5 g fat x 37 kJ = 185 kJ of 1000 kJ: 18.5 %.
         self.eat(self.food(1, energy="1000", carbohydrate="30", fat="5"))
         totals = self.totals()
         self.assertEqual(totals["carbohydrate"].energy_share, Decimal("51"))
@@ -287,19 +285,16 @@ class MacronutrientSummaryTests(TestCase):
         self.assertEqual(totals["fat"].status, NutrientTotal.BELOW)
 
     def test_above_the_range_is_above_not_over(self):
-        # 12 g fat x 37 kJ = 444 kJ of 1000 kJ: 44.4 %, above 35 %.
         self.eat(self.food(1, energy="1000", fat="12"))
         self.assertEqual(self.totals()["fat"].status, NutrientTotal.ABOVE)
 
     def test_range_edges_count_as_within(self):
-        # 45 g x 17 kJ = 765 kJ of 1700 kJ: exactly 45 %.
         self.eat(self.food(1, energy="1700", carbohydrate="45"))
         self.assertEqual(self.totals()["carbohydrate"].status, NutrientTotal.WITHIN)
 
     def test_shares_use_the_whole_day_of_energy(self):
         self.eat(self.food(1, energy="1000", fat="10"))
         self.eat(self.food(2, energy="1000"))
-        # 10 g x 37 kJ = 370 kJ of 2000 kJ: 18.5 %.
         self.assertEqual(self.totals()["fat"].energy_share, Decimal("18.5"))
 
     def test_eating_less_does_not_change_the_status(self):
