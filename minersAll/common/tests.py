@@ -1,11 +1,13 @@
+import os
 from datetime import date
+from unittest.mock import patch
 
-from django.core.exceptions import FieldDoesNotExist
+from django.core.exceptions import FieldDoesNotExist, ImproperlyConfigured
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse, reverse_lazy
 
+from minersAll import settings as project_settings
 from minersAll.accounts.models import HealthUser
-
 from minersAll.common.science_notes import SCIENCE_NOTES
 
 
@@ -53,4 +55,44 @@ class ScienceNotesTests(SimpleTestCase):
                 for key in ("question", "text", "source", "url"):
                     self.assertTrue(note.get(key), f"missing '{key}'")
                 self.assertTrue(note["url"].startswith("https://"))
+
+
+class SettingsValidationTests(SimpleTestCase):
+
+    def test_require_non_empty_env_rejects_missing_or_blank(self):
+        for env in ({}, {"TEST_VAR": "   "}):
+            with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
+                with self.assertRaises(ImproperlyConfigured):
+                    project_settings._require_non_empty_env("TEST_VAR")
+
+    def test_parse_bool_env_accepts_valid_values_and_rejects_invalid(self):
+        with patch.dict(os.environ, {"FLAG": "yes"}, clear=True):
+            self.assertTrue(project_settings._parse_bool_env("FLAG"))
+        with patch.dict(os.environ, {"FLAG": "0"}, clear=True):
+            self.assertFalse(project_settings._parse_bool_env("FLAG", default=True))
+        with patch.dict(os.environ, {"FLAG": "maybe"}, clear=True):
+            with self.assertRaises(ImproperlyConfigured):
+                project_settings._parse_bool_env("FLAG")
+
+    def test_parse_port_env_validates_range(self):
+        with patch.dict(os.environ, {"PORT": "5432"}, clear=True):
+            self.assertEqual(project_settings._parse_port_env("PORT"), "5432")
+        for invalid in ("abc", "0", "70000"):
+            with self.subTest(invalid=invalid), patch.dict(os.environ, {"PORT": invalid}, clear=True):
+                with self.assertRaises(ImproperlyConfigured):
+                    project_settings._parse_port_env("PORT")
+
+    def test_build_database_config_supports_postgres_sqlite_and_rejects_invalid(self):
+        with patch.dict(os.environ, {}, clear=True):
+            config = project_settings._build_database_config()
+            self.assertEqual(config["ENGINE"], "django.db.backends.postgresql")
+
+        with patch.dict(os.environ, {"DB_ENGINE": "sqlite3", "DB_NAME": "db.sqlite3"}, clear=True):
+            config = project_settings._build_database_config()
+            self.assertEqual(config["ENGINE"], "django.db.backends.sqlite3")
+            self.assertEqual(config["NAME"], project_settings.BASE_DIR / "db.sqlite3")
+
+        with patch.dict(os.environ, {"DB_ENGINE": "mysql"}, clear=True):
+            with self.assertRaises(ImproperlyConfigured):
+                project_settings._build_database_config()
 

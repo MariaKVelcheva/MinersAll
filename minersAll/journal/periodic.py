@@ -1,6 +1,12 @@
-from dataclasses import dataclass, field
+from __future__ import annotations
 
-SYMBOLS = (
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Literal, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+SYMBOLS: list[str] = (
     "H He "
     "Li Be B C N O F Ne "
     "Na Mg Al Si P S Cl Ar "
@@ -8,10 +14,22 @@ SYMBOLS = (
     "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe"
 ).split()
 
-PERIOD_STARTS = {1: 1, 2: 3, 3: 11, 4: 19, 5: 37, 6: 55}
+PERIOD_STARTS: dict[int, int] = {1: 1, 2: 3, 3: 11, 4: 19, 5: 37, 6: 55}
+
+CellKind = Literal["tile", "ghost", "blank", "gap"]
 
 
-def position(atomic_number):
+class AtomicNutrient(Protocol):
+    @property
+    def atomic_number(self) -> int | None: ...
+
+
+class AtomicTotal(Protocol):
+    @property
+    def nutrient(self) -> AtomicNutrient: ...
+
+
+def position(atomic_number: int) -> tuple[int, int]:
     if not 1 <= atomic_number < PERIOD_STARTS[6]:
         raise ValueError(f"No layout for atomic number {atomic_number}.")
     period = max(p for p, start in PERIOD_STARTS.items() if start <= atomic_number)
@@ -24,17 +42,19 @@ def position(atomic_number):
     return period, offset + 1
 
 
-def element_at(period, group):
-    for atomic_number in range(PERIOD_STARTS[period], PERIOD_STARTS[period + 1]):
-        if position(atomic_number) == (period, group):
-            return atomic_number
-    return None
+_POSITION_TO_ATOMIC: dict[tuple[int, int], int] = {
+    position(atomic_number): atomic_number for atomic_number in range(1, PERIOD_STARTS[6])
+}
+
+
+def element_at(period: int, group: int) -> int | None:
+    return _POSITION_TO_ATOMIC.get((period, group))
 
 
 @dataclass
 class Cell:
-    kind: str
-    total: object = None
+    kind: CellKind
+    total: AtomicTotal | None = None
     symbol: str = ""
     number: int | None = None
 
@@ -42,32 +62,32 @@ class Cell:
 @dataclass
 class Row:
     period: int
-    cells: list = field(default_factory=list)
+    cells: list[Cell] = field(default_factory=list)
 
 
 @dataclass
 class PeriodicTable:
-    columns: list
-    rows: list
+    columns: list[int | None]
+    rows: list[Row]
 
     @property
-    def headers(self):
+    def headers(self) -> list[str | int]:
         return ["⋯" if group is None else group for group in self.columns]
 
     @property
-    def grid_columns(self):
+    def grid_columns(self) -> str:
         """CSS grid-template-columns: a period label, then a track per column."""
         tracks = ["var(--gap-col)" if group is None else "var(--tile-size)" for group in self.columns]
         return " ".join(["var(--period-col)", *tracks])
 
 
-def periodic_table(totals):
+def periodic_table(totals: Sequence[AtomicTotal]) -> PeriodicTable:
     """Build the layout from the mineral totals (each has nutrient.atomic_number)."""
-    tracked = {
-        total.nutrient.atomic_number: total
-        for total in totals
-        if total.nutrient.atomic_number is not None
-    }
+    tracked: dict[int, AtomicTotal] = {}
+    for total in totals:
+        atomic_number = total.nutrient.atomic_number
+        if atomic_number is not None:
+            tracked[atomic_number] = total
     if not tracked:
         return PeriodicTable(columns=[], rows=[])
 
@@ -75,13 +95,13 @@ def periodic_table(totals):
     groups = sorted({group for _, group in positions.values()})
     periods = sorted({period for period, _ in positions.values()})
 
-    columns = []
+    columns: list[int | None] = []
     for group in groups:
-        if columns and group != columns[-1] + 1:
+        if columns and columns[-1] is not None and group != columns[-1] + 1:
             columns.append(None)
         columns.append(group)
 
-    rows = []
+    rows: list[Row] = []
     for period in range(periods[0], periods[-1] + 1):
         row = Row(period=period)
         for group in columns:

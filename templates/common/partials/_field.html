@@ -1,6 +1,6 @@
 {% comment %}
 One form field with its label, errors and help text.
-Usage: {% include "common/_field.html" with field=form.email %}
+Usage: {% include "common/partials/_field.html" with field=form.email %}
 {% endcomment %}
 <div class="field{% if field.errors %} field--error{% endif %}">
     <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>

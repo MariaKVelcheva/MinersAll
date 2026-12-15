@@ -1,6 +1,16 @@
+from __future__ import annotations
+
 from django.db import models
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
+
+
+def resolve_localized_name(name_en: str, name_fr: str) -> str:
+    """Return the French name when French is active and available, else English."""
+    language = get_language() or ""
+    if language.startswith("fr") and name_fr:
+        return name_fr
+    return name_en
 
 
 class FoodGroup(models.Model):
@@ -21,14 +31,12 @@ class FoodGroup(models.Model):
         verbose_name = _("food group")
         verbose_name_plural = _("food groups")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
     @property
-    def name(self):
-        if get_language().startswith("fr") and self.name_fr:
-            return self.name_fr
-        return self.name_en
+    def name(self) -> str:
+        return resolve_localized_name(self.name_en, self.name_fr)
 
 
 class Food(models.Model):
@@ -49,14 +57,12 @@ class Food(models.Model):
         verbose_name = _("food")
         verbose_name_plural = _("foods")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
     @property
-    def name(self):
-        if get_language().startswith("fr") and self.name_fr:
-            return self.name_fr
-        return self.name_en
+    def name(self) -> str:
+        return resolve_localized_name(self.name_en, self.name_fr)
 
 
 class FoodNutrient(models.Model):
@@ -103,6 +109,6 @@ class FoodNutrient(models.Model):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.food}: {self.nutrient} {self.amount_per_100g}"
 
