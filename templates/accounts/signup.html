@@ -12,20 +12,22 @@
         <h1 class="page-title">{% translate "Create an account" %}</h1>
         <p class="page-intro">{% translate "Your profile comes next, so the app can match your needs to official reference values." %}</p>
 
-        <form class="form" method="post" novalidate>
-            {% csrf_token %}
-            {% if form.non_field_errors %}
-                <div class="form-errors">
-                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
-                </div>
-            {% endif %}
+        <div class="auth-card">
+            <form class="form" method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="form-errors">
+                        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                    </div>
+                {% endif %}
 
-            {% for field in form %}
-                {% include "common/partials/_field.html" with field=field %}
-            {% endfor %}
+                {% for field in form %}
+                    {% include "common/partials/_field.html" with field=field %}
+                {% endfor %}
 
-            <button class="button button--full" type="submit">{% translate "Create account" %}</button>
-        </form>
+                <button class="button button--full" type="submit">{% translate "Create account" %}</button>
+            </form>
+        </div>
 
         <p class="auth__switch">
             {% translate "Already have an account?" %} <a href="{% url 'login' %}">{% translate "Log in" %}</a>

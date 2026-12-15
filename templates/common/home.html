@@ -4,12 +4,12 @@
 {% block title %}{% translate "Home" %}{% endblock %}
 
 {% block content %}
-    {% translate "Home" as page_name %}
-    {% translate "Holmium" as element_name %}
-    {% include "common/partials/_page_tile.html" with number=67 symbol="Ho" name=page_name element=element_name %}
-
     <section class="hero">
-        <div>
+        <div class="hero__intro">
+            {% translate "Home" as page_name %}
+            {% translate "Holmium" as element_name %}
+            {% include "common/partials/_page_tile.html" with number=67 symbol="Ho" name=page_name element=element_name %}
+
             {% if user.is_authenticated %}
                 <h1 class="hero__title">{% blocktranslate with name=user.username %}Welcome back, {{ name }}.{% endblocktranslate %}</h1>
                 {% if user.has_complete_profile %}
@@ -33,46 +33,48 @@
             {% endif %}
         </div>
 
-        <div>
-            <h2>{% translate "A sample day" %}</h2>
-            <div class="element-row">
-                <div class="tile" style="--fill: 70%">
-                    <span class="tile__number">26</span>
-                    <span class="tile__symbol">Fe</span>
-                    <span class="tile__value">70%</span>
+        <div class="hero__aside">
+            <div class="hero__showcase">
+                <h2 class="hero__showcase-title">{% translate "A sample day" %}</h2>
+                <div class="element-row">
+                    <div class="tile" style="--fill: 70%">
+                        <span class="tile__number">26</span>
+                        <span class="tile__symbol">Fe</span>
+                        <span class="tile__value">70%</span>
+                    </div>
+                    <div class="tile" style="--fill: 100%">
+                        <span class="tile__number">20</span>
+                        <span class="tile__symbol">Ca</span>
+                        <span class="tile__value">104%</span>
+                    </div>
+                    <div class="tile" style="--fill: 35%">
+                        <span class="tile__number">12</span>
+                        <span class="tile__symbol">Mg</span>
+                        <span class="tile__value">35%</span>
+                    </div>
+                    <div class="tile tile--over">
+                        <span class="tile__number">11</span>
+                        <span class="tile__symbol">Na</span>
+                        <span class="tile__value">{% translate "over" %}</span>
+                    </div>
+                    <div class="tile tile--empty">
+                        <span class="tile__number">30</span>
+                        <span class="tile__symbol">Zn</span>
+                        <span class="tile__value">0%</span>
+                    </div>
                 </div>
-                <div class="tile" style="--fill: 100%">
-                    <span class="tile__number">20</span>
-                    <span class="tile__symbol">Ca</span>
-                    <span class="tile__value">104%</span>
-                </div>
-                <div class="tile" style="--fill: 35%">
-                    <span class="tile__number">12</span>
-                    <span class="tile__symbol">Mg</span>
-                    <span class="tile__value">35%</span>
-                </div>
-                <div class="tile tile--over">
-                    <span class="tile__number">11</span>
-                    <span class="tile__symbol">Na</span>
-                    <span class="tile__value">{% translate "over" %}</span>
-                </div>
-                <div class="tile tile--empty">
-                    <span class="tile__number">30</span>
-                    <span class="tile__symbol">Zn</span>
-                    <span class="tile__value">0%</span>
+                <div class="legend">
+                    <span class="legend__item legend__item--on">{% translate "Toward your target" %}</span>
+                    <span class="legend__item legend__item--over">{% translate "Over the upper limit" %}</span>
+                    <span class="legend__item legend__item--empty">{% translate "Nothing logged" %}</span>
                 </div>
             </div>
-            <div class="legend">
-                <span class="legend__item legend__item--on">{% translate "Toward your target" %}</span>
-                <span class="legend__item legend__item--over">{% translate "Over the upper limit" %}</span>
-                <span class="legend__item legend__item--empty">{% translate "Nothing logged" %}</span>
-            </div>
-        </div>
 
-        <aside class="specimen-note">
-            <p class="specimen-note__tag">{% translate "Specimen note · Fe" %}</p>
-            <p class="specimen-note__text">{% translate "Iron from plants is absorbed less well than iron from meat, but vitamin C in the same meal helps." %}</p>
-        </aside>
+            <aside class="specimen-note">
+                <p class="specimen-note__tag">{% translate "Specimen note · Fe" %}</p>
+                <p class="specimen-note__text">{% translate "Iron from plants is absorbed less well than iron from meat, but vitamin C in the same meal helps." %}</p>
+            </aside>
+        </div>
     </section>
 {% endblock %}
 
