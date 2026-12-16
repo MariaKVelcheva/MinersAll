@@ -24,7 +24,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [ ] Macronutrients, later: check the macro tiles' position once deployed (below the vitamins for now); saturated fat if ever wanted (EFSA: as low as possible, so a "no target" tile like sugars).
 - [ ] Supplements (in progress; design settled, see "Decisions taken"):
   - [x] `NutrientForm` (folic acid, methylfolate, nicotinic acid, nicotinamide, preformed vitamin A, beta-carotene) and `UpperLimit.form` (migrations 0026-0028).
-  - [ ] `supplements` app: `Product`, `ProductIngredient`, `SupplementLog`.
+    - [x] `supplements` app: `Product`, `ProductIngredient`, `SupplementLog` (models, admin, tests).
   - [ ] Pages: my products, log a supplement, repeat from yesterday.
   - [ ] Summary: supplement amounts, "supplements only" and per-form limits checked at last.
   - [ ] Later: Compl'Alim import (products sold in France), DSLD import (US products, IU conversion for vitamins A, D and E), photo pre-fill of the product form.
@@ -60,7 +60,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Carbohydrate and fat targets are reference intake ranges in % of energy, stored in `IntakeRange`, not `NutrientRequirement`: a range is compared with the energy eaten that day, not a fixed amount. No condition column (EFSA's ranges don't change with conditions).
 - Fibre: AI 25 g/day for adults; 2 g/MJ for 15–17 (per-MJ basis, like thiamin).
 - Supplement forms: a form exists only where EFSA's rules depend on it. Folate (folic acid, methylfolate: × 1.7 toward DFE), niacin (nicotinic acid, nicotinamide: one limit each), vitamin A (preformed counts toward retinol and its limit, beta-carotene doesn't). Magnesium needs no form: its limit covers all supplement forms. Vitamin E needs none for EU labels, already in mg α-tocopherol equivalents.
-- Supplement products: user-made products are private to their owner. Imported products are unique on (source, external ID). Ingredient amounts are stored as printed on the label; conversion happens in one place, with `NutrientForm.factor`.
+- Supplement products: user-made products are private to their owner. Imported products are unique on (source, external ID). Ingredient amounts are stored as printed on the label; conversion happens in one place, with `NutrientForm.factor`.  A logged product can't be deleted on its own (`RESTRICT`), but deleting a user deletes their products and logs together (`PROTECT` would block that).
 - Sugars: imported, no target (EFSA gives no number). CIQUAL's column is total sugars, while EFSA's "as low as possible" is about added and free sugars: the reason says so. Saturated fat: not imported for now.
 - Shares of energy use the energy factors of Regulation 1169/2011, Annex XIV (carbohydrate 17 kJ/g, fat 37 kJ/g), the same rule as CIQUAL's energy column. Only nutrients with a range get a share.
 
