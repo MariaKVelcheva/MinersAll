@@ -11,7 +11,7 @@ from minersAll.nutrients.models import (
     Nutrient,
     NutrientRequirement,
     Source,
-    UpperLimit, IntakeRange,
+    UpperLimit, IntakeRange, NutrientForm,
 )
 from minersAll.nutrients.querysets import ENERGY_GAP_ACTIVITY, ENERGY_GAP_AGE
 
@@ -671,3 +671,46 @@ class MacronutrientSeedTests(TestCase):
         self.assertEqual((self.energy.kind, self.energy.unit), (Nutrient.Kind.ENERGY, Nutrient.Unit.KJ))
         self.assertFalse(self.energy.requirements.exists())
         self.assertFalse(self.energy.intake_ranges.exists())
+
+
+class NutrientFormTests(TestCase):
+    def test_only_forms_with_their_own_rules_exist(self):
+        by_nutrient = {}
+        for form in NutrientForm.objects.select_related("nutrient"):
+            by_nutrient.setdefault(form.nutrient.code, set()).add(form.code)
+        self.assertEqual(by_nutrient, {
+            "folate": {"folic_acid", "methylfolate"},
+            "niacin": {"nicotinic_acid", "nicotinamide"},
+            "vitamin_a": {"preformed_vitamin_a", "beta_carotene"},
+        })
+
+    def test_folic_acid_and_methylfolate_count_1_7_times_toward_dfe(self):
+        for code in ("folic_acid", "methylfolate"):
+            with self.subTest(code=code):
+                self.assertEqual(NutrientForm.objects.get(code=code).factor, Decimal("1.7"))
+
+    def test_only_preformed_vitamin_a_counts_toward_retinol(self):
+        retinol = Nutrient.objects.get(code="retinol")
+        self.assertEqual(NutrientForm.objects.get(code="preformed_vitamin_a").component, retinol)
+        self.assertIsNone(NutrientForm.objects.get(code="beta_carotene").component)
+
+    def test_niacin_form_limits_point_to_their_forms(self):
+        for limit in UpperLimit.objects.filter(nutrient__code="niacin", applies_to=UpperLimit.AppliesTo.FORM):
+            with self.subTest(limit=limit.form_note):
+                self.assertEqual(limit.form.name.lower(), limit.form_note)
+
+    def test_a_form_limit_must_say_which_form(self):
+        niacin = Nutrient.objects.get(code="niacin")
+        source = Source.objects.create(title="Test source", year=2026, url="https://example.com")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            UpperLimit.objects.create(
+                nutrient=niacin, age_min=18, amount=Decimal("5"),
+                applies_to=UpperLimit.AppliesTo.FORM, source=source,
+            )
+
+    def test_factor_must_be_positive(self):
+        folate = Nutrient.objects.get(code="folate")
+        source = Source.objects.create(title="Test source", year=2026, url="https://example.com")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            NutrientForm.objects.create(nutrient=folate, code="test_form", name="Test", factor=0, source=source)
+

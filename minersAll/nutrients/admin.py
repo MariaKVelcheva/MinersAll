@@ -5,6 +5,7 @@ from minersAll.nutrients.models import (
     EnergyRequirement,
     IntakeRange,
     Nutrient,
+    NutrientForm,
     NutrientRequirement,
     Source,
     UpperLimit,
@@ -51,4 +52,10 @@ class EnergyRequirementAdmin(admin.ModelAdmin):
 @admin.register(EnergyIncrement)
 class EnergyIncrementAdmin(admin.ModelAdmin):
     list_display = ("condition", "mj_per_day", "note")
+
+
+@admin.register(NutrientForm)
+class NutrientFormAdmin(admin.ModelAdmin):
+    list_display = ("name", "nutrient", "code", "factor", "component")
+    list_filter = ("nutrient",)
 

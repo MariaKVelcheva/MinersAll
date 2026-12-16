@@ -103,6 +103,62 @@ class Nutrient(models.Model):
         return self.BASE_UNITS[self.unit]
 
 
+class NutrientForm(models.Model):
+    """A form of a nutrient that follows its own rules: it counts toward the
+    total with its own factor (folic acid), falls under its own limit
+    (nicotinic acid), or also counts toward a hidden component (preformed
+    vitamin A toward retinol). Only forms where EFSA's rules differ exist."""
+
+    nutrient = models.ForeignKey(
+        Nutrient,
+        verbose_name=_("nutrient"),
+        on_delete=models.CASCADE,
+        related_name="forms",
+    )
+    code = models.SlugField(
+        _("code"),
+        max_length=40,
+        unique=True,
+        help_text=_("Fixed identifier used by the code and seed data. Never change it."),
+    )
+    name = models.CharField(_("name"), max_length=100)
+    factor = models.DecimalField(
+        _("factor"),
+        max_digits=5,
+        decimal_places=3,
+        help_text=_("Amount on the label × factor = amount in the nutrient's unit (1.7 for folic acid in µg DFE)."),
+    )
+    component = models.ForeignKey(
+        Nutrient,
+        verbose_name=_("also counts toward"),
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("A hidden component this form is part of (retinol for preformed vitamin A)."),
+    )
+    source = models.ForeignKey(
+        Source,
+        verbose_name=_("source"),
+        on_delete=models.PROTECT,
+        related_name="nutrientform_rows",
+    )
+
+    class Meta:
+        ordering = ["nutrient", "code"]
+        verbose_name = _("nutrient form")
+        verbose_name_plural = _("nutrient forms")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(factor__gt=0),
+                name="nutrients_nutrientform_factor_positive",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class PopulationGroup(models.Model):
     sex = models.CharField(
         _("sex"),
@@ -247,6 +303,16 @@ class UpperLimit(PopulationGroup):
         help_text=_("Which form the limit covers, e.g. preformed retinol or folic acid."),
     )
 
+    form = models.ForeignKey(
+        NutrientForm,
+        verbose_name=_("form"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="upper_limits",
+        help_text=_("For a limit on one form: the form it covers (nicotinic acid, nicotinamide)."),
+    )
+
     measured_on = models.ForeignKey(
         Nutrient,
         verbose_name=_("measured on"),
@@ -263,6 +329,13 @@ class UpperLimit(PopulationGroup):
         ordering = ["nutrient", "age_min", "sex"]
         verbose_name = _("upper limit")
         verbose_name_plural = _("upper limits")
+        constraints = [
+            *PopulationGroup.Meta.constraints,
+            models.CheckConstraint(
+                condition=~Q(applies_to="form") | Q(form__isnull=False) | Q(measured_on__isnull=False),
+                name="nutrients_upperlimit_form_limit_names_its_form",
+            ),
+        ]
 
     def __str__(self):
         return f"UL {self.nutrient} {self.sex or '*'} {self.age_range}: {self.amount}"
