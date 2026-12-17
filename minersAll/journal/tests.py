@@ -14,7 +14,8 @@ from minersAll.journal.periodic import periodic_table, position, element_at
 from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
 from minersAll.journal.templatetags.journal_tags import amount
-from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement, IntakeRange, NutrientForm
+from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement, IntakeRange, NutrientForm, \
+    EnergyRequirement
 from minersAll.supplements.models import SupplementLog, Product, ProductIngredient
 
 TODAY = date.today()
@@ -512,6 +513,40 @@ class JournalViewTests(TestCase):
         response = self.client.post(reverse("journal_remove", args=[log.pk]))
         self.assertEqual(response.status_code, 404)
         self.assertTrue(FoodLog.objects.filter(pk=log.pk).exists())
+
+
+class PastDayAgeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        # Turned 18 five days ago: ten days ago, they were 17.
+        cls.birthday = TODAY - timedelta(days=5)
+        if (cls.birthday.month, cls.birthday.day) == (2, 29):
+            cls.birthday -= timedelta(days=1)  # 29 February doesn't exist 18 years earlier
+        cls.user = HealthUser.objects.create_user(
+            "kiara", "kiara@example.com", "Graphite-Chalk-26",
+            date_of_birth=cls.birthday.replace(year=cls.birthday.year - 18), sex="F", activity_level="moderate",
+        )
+        cls.ten_days_ago = TODAY - timedelta(days=10)
+
+    def protein_target(self, day):
+        totals = {total.nutrient.code: total for total in daily_summary(self.user, day)}
+        return totals["protein"].target
+
+    def test_protein_target_follows_the_age_on_that_day(self):
+        # EFSA: 48 g at 17 for women, 52 g from 18.
+        self.assertEqual(self.protein_target(self.ten_days_ago), Decimal("48"))
+        self.assertEqual(self.protein_target(TODAY), Decimal("52"))
+
+    def test_energy_need_follows_the_age_on_that_day(self):
+        then = EnergyRequirement.objects.breakdown_for(self.user, on=self.ten_days_ago)
+        now = EnergyRequirement.objects.breakdown_for(self.user, on=TODAY)
+        self.assertNotEqual(then.base, now.base)
+
+    def test_day_page_shows_the_energy_need_for_that_day(self):
+        self.client.force_login(self.user)
+        then = EnergyRequirement.objects.breakdown_for(self.user, on=self.ten_days_ago)
+        response = self.client.get(reverse("journal_day", args=[self.ten_days_ago]))
+        self.assertEqual(response.context["energy"], then)
 
 
 class SupplementSummaryTests(TestCase):

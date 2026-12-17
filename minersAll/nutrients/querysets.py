@@ -5,6 +5,11 @@ from django.db import models
 from django.db.models import Case, IntegerField, Q, Value, When
 
 
+def age_of(user, on=None):
+    """The user's age today, or on the day given."""
+    return user.age if on is None else user.age_on(on)
+
+
 class PopulationQuerySet(models.QuerySet):
     def for_age_and_sex(self, age, sex):
         if age is None or not sex:
@@ -17,9 +22,9 @@ class PopulationQuerySet(models.QuerySet):
 
 
 class ConditionalQuerySet(PopulationQuerySet):
-    def ranked_for(self, user, prefer):
+    def ranked_for(self, user, prefer, on=None):
         return (
-            self.for_age_and_sex(user.age, user.sex)
+            self.for_age_and_sex(age_of(user, on), user.sex)
             .filter(Q(condition__isnull=True) | Q(condition__in=user.conditions.all()))
             .annotate(
                 is_general=Case(
@@ -31,12 +36,12 @@ class ConditionalQuerySet(PopulationQuerySet):
             .order_by("nutrient_id", "is_general", prefer)
         )
 
-    def best_match(self, user, prefer):
-        return self.ranked_for(user, prefer).first()
+    def best_match(self, user, prefer, on=None):
+        return self.ranked_for(user, prefer, on).first()
 
-    def best_by_nutrient(self, user, prefer):
+    def best_by_nutrient(self, user, prefer, on=None):
         best = {}
-        for row in self.ranked_for(user, prefer):
+        for row in self.ranked_for(user, prefer, on):
             best.setdefault(row.nutrient_id, row)
         return best
 
@@ -44,28 +49,28 @@ class ConditionalQuerySet(PopulationQuerySet):
 class RequirementQuerySet(ConditionalQuerySet):
     PREFER = "-amount"
 
-    def for_user(self, user, nutrient):
-        return self.filter(nutrient=nutrient).best_match(user, self.PREFER)
+    def for_user(self, user, nutrient, on=None):
+        return self.filter(nutrient=nutrient).best_match(user, self.PREFER, on)
 
-    def by_nutrient_for_user(self, user):
-        return self.best_by_nutrient(user, self.PREFER)
+    def by_nutrient_for_user(self, user, on=None):
+        return self.best_by_nutrient(user, self.PREFER, on)
 
 
 class UpperLimitQuerySet(ConditionalQuerySet):
     PREFER = "amount"
 
-    def for_user(self, user, nutrient):
-        return self.filter(nutrient=nutrient).best_match(user, self.PREFER)
+    def for_user(self, user, nutrient, on=None):
+        return self.filter(nutrient=nutrient).best_match(user, self.PREFER, on)
 
-    def by_nutrient_for_user(self, user):
-        return self.best_by_nutrient(user, self.PREFER)
+    def by_nutrient_for_user(self, user, on=None):
+        return self.best_by_nutrient(user, self.PREFER, on)
 
-    def every_form_by_nutrient_for_user(self, user):
+    def every_form_by_nutrient_for_user(self, user, on=None):
         """Like by_nutrient_for_user, but a list per nutrient with the best row
         for each form: niacin has one limit per chemical form. The first row of
         each list is the one by_nutrient_for_user would give."""
         best = {}
-        for row in self.ranked_for(user, self.PREFER).select_related("measured_on"):
+        for row in self.ranked_for(user, self.PREFER, on).select_related("measured_on"):
             best.setdefault((row.nutrient_id, row.form_note), row)
         limits = {}
         for (nutrient_id, _), row in best.items():
@@ -91,9 +96,9 @@ class EnergyBreakdown:
 
 
 class EnergyQuerySet(PopulationQuerySet):
-    def breakdown_for(self, user):
+    def breakdown_for(self, user, on=None):
         row = (
-            self.for_age_and_sex(user.age, user.sex)
+            self.for_age_and_sex(age_of(user, on), user.sex)
             .filter(pal=user.physical_activity_level)
             .first()
         )
@@ -107,16 +112,16 @@ class EnergyQuerySet(PopulationQuerySet):
             condition_name=increment.condition.name if increment else "",
         )
 
-    def gap_for(self, user):
-        rows = self.for_age_and_sex(user.age, user.sex)
+    def gap_for(self, user, on=None):
+        rows = self.for_age_and_sex(age_of(user, on), user.sex)
         if not rows.exists():
             return ENERGY_GAP_AGE
         if not rows.filter(pal=user.physical_activity_level).exists():
             return ENERGY_GAP_ACTIVITY
         return None
 
-    def mj_for_user(self, user):
-        breakdown = self.breakdown_for(user)
+    def mj_for_user(self, user, on=None):
+        breakdown = self.breakdown_for(user, on)
         return breakdown.total if breakdown else None
 
     def increment_for(self, user):

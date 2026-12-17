@@ -148,14 +148,17 @@ class HealthUser(AbstractUser):
 
     @property
     def age(self):
+        return self.age_on(date.today())
+
+    def age_on(self, day):
+        """Age in whole years on a given day: past days use the age the user was then."""
         if not self.date_of_birth:
             return None
-        today = date.today()
-        had_birthday = (today.month, today.day) >= (
+        had_birthday = (day.month, day.day) >= (
             self.date_of_birth.month,
             self.date_of_birth.day,
         )
-        return today.year - self.date_of_birth.year - (0 if had_birthday else 1)
+        return day.year - self.date_of_birth.year - (0 if had_birthday else 1)
 
     @property
     def physical_activity_level(self):

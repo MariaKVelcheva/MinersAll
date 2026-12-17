@@ -49,7 +49,7 @@ def day_context(user, day):
         "vitamins": by_kind[Nutrient.Kind.VITAMIN],
         "macros": macros,
         "energy_eaten": next(iter(by_kind[Nutrient.Kind.ENERGY]), None),
-        "energy": EnergyRequirement.objects.breakdown_for(user),
+        "energy": EnergyRequirement.objects.breakdown_for(user, on=day),
         "any_lower_bound": any(total.lower_bound and total.logged for total in totals),
         "any_below_detection": any(total.below_detection for total in totals),
         "any_missing_data": any(total.missing_data for total in totals),

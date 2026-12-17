@@ -13,7 +13,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [ ] Vitamin E: check in the CIQUAL documentation whether "Vitamin E" is alpha-tocopherol (EFSA's AI) or alpha-tocopherol equivalents.
 - [ ] Supplements step: form-specific and added-only limits (magnesium, niacin, folic acid); niacin UL in pregnancy (SCF: inadequate data, adult rows applied for now).
 - [ ] Squash the nutrient migrations before deployment.
-- [ ] Summary uses today's age for past days (known shortcut, from the handoff).
+- [ ] Conditions have no history: a past day uses today's pregnancy or breastfeeding status. Fixing it needs dated conditions (start and end dates), not just the current set.
 - [ ] Optional: niacin estimate from protein as a second, clearly labelled reading (tryptophan ≈ 1% of protein is a textbook estimate, not an official value).
 - [ ] Biotin: CIQUAL has no biotin column, so it is not seeded (a tile with no data, ever, would only be noise). EFSA AIs are ready if a sourced dataset turns up: 35 µg (15–17), 40 µg (adults, pregnancy), 45 µg (lactation).
 - [ ] Pregnancy: optional trimester or due date, so the energy increment can follow EFSA's values per trimester (deferred).
@@ -52,6 +52,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Vitamin E: CIQUAL 2025 gives alpha-tocopherol alone (as EFSA 2015), or, for some foods, a vitamin E content of unspecified forms, with no flag saying which. The readings say so (`DATA_NOTES` in `foods/ciqual.py`).
 - Biotin is not tracked: CIQUAL has no biotin column.
 - Pregnancy and breastfeeding add energy (`EnergyIncrement`, EFSA 2013): +2.1 MJ/day for both. Pregnancy uses the third-trimester value because the app does not know the trimester (too high is safer than too low for a target). With two increments, the higher one applies, not both.
+- A past day uses the age the user was on that day (`HealthUser.age_on`, and an `on=` date on the reference-value querysets). Without `on=`, the querysets use today's age, as before.
 - Personal extra energy: increases only, 0 to 1000 kcal/day. No increment or extra creates an energy value where EFSA has none (over 79, very active teenagers).
 - Macronutrients are `Nutrient` rows (kind `macro`, unit g), so import, summing and rounding are shared with minerals and vitamins. Energy is a `Nutrient` row too (kind `energy`, unit kJ), with no tile.
 - Energy uses CIQUAL's Regulation (EU) No 1169/2011 column (the value on food labels), in kJ. kcal is calculated (÷ 4.184), never imported.

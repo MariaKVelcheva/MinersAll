@@ -338,13 +338,15 @@ def daily_summary(user, day):
         (value.food_id, value.nutrient_id): value
         for value in FoodNutrient.objects.filter(food_id__in={log.food_id for log in logs})
     }
-    requirements = NutrientRequirement.objects.by_nutrient_for_user(user)
-    limits = UpperLimit.objects.every_form_by_nutrient_for_user(user)
-    ranges = {row.nutrient_id: row for row in IntakeRange.objects.for_age_and_sex(user.age, user.sex)}
+
+    # Reference values for the age the user was on that day, not today's age.
+    requirements = NutrientRequirement.objects.by_nutrient_for_user(user, on=day)
+    limits = UpperLimit.objects.every_form_by_nutrient_for_user(user, on=day)
+    ranges = {row.nutrient_id: row for row in IntakeRange.objects.for_age_and_sex(user.age_on(day), user.sex)}
     supplements = supplement_intake(user, day)
-    mj_per_day = EnergyRequirement.objects.mj_for_user(user)
+    mj_per_day = EnergyRequirement.objects.mj_for_user(user, on=day)
     # Only asked when the energy value is missing, so a normal day costs no query.
-    energy_gap = EnergyRequirement.objects.gap_for(user) if mj_per_day is None else None
+    energy_gap = EnergyRequirement.objects.gap_for(user, on=day) if mj_per_day is None else None
 
     totals = {}
     for nutrient in Nutrient.objects.all():

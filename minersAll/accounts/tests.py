@@ -50,6 +50,14 @@ class HealthUserModelTests(TestCase):
     def test_age_is_none_without_date_of_birth(self):
         self.assertIsNone(HealthUser().age)
 
+    def test_age_on_a_past_day_is_the_age_then(self):
+        user = HealthUser(date_of_birth=date(2000, 6, 15))
+        self.assertEqual(user.age_on(date(2026, 6, 14)), 25)
+        self.assertEqual(user.age_on(date(2026, 6, 15)), 26)
+
+    def test_age_on_is_none_without_date_of_birth(self):
+        self.assertIsNone(HealthUser().age_on(date(2026, 1, 1)))
+
     def test_profile_is_complete_with_all_three_fields(self):
         user = HealthUser(date_of_birth=date(1992, 5, 5), sex="F", activity_level="moderate")
         self.assertTrue(user.has_complete_profile)
