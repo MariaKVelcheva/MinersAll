@@ -14,8 +14,8 @@ from minersAll.journal.periodic import periodic_table, position, element_at
 from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
 from minersAll.journal.templatetags.journal_tags import amount
-from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement, IntakeRange
-from minersAll.supplements.models import SupplementLog, Product
+from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement, IntakeRange, NutrientForm
+from minersAll.supplements.models import SupplementLog, Product, ProductIngredient
 
 TODAY = date.today()
 
@@ -512,6 +512,138 @@ class JournalViewTests(TestCase):
         response = self.client.post(reverse("journal_remove", args=[log.pk]))
         self.assertEqual(response.status_code, 404)
         self.assertTrue(FoodLog.objects.filter(pk=log.pk).exists())
+
+
+class SupplementSummaryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = HealthUser.objects.create_user(
+            "kiara", "kiara@example.com", "Graphite-Chalk-26",
+            date_of_birth=birth_date_for_age(34), sex="F", activity_level="moderate",
+        )
+        cls.lentils = Food.objects.create(ciqual_code=1, name_en="Lentils, green, cooked")
+
+    def product(self, **lines):
+        """A product from label lines: nutrient=amount, or form=amount for forms."""
+        product = Product.objects.create(name="Test", dose_unit=Product.DoseUnit.TABLET, owner=self.user)
+        for code, amount in lines.items():
+            form = NutrientForm.objects.filter(code=code).select_related("nutrient").first()
+            nutrient = form.nutrient if form else Nutrient.objects.get(code=code)
+            ProductIngredient.objects.create(product=product, nutrient=nutrient, form=form, amount_per_unit=amount)
+        return product
+
+    def take(self, product, units="1", user=None):
+        SupplementLog.objects.create(user=user or self.user, product=product, units=Decimal(units), taken_on=TODAY)
+
+    def eat(self, code, amount_per_100g, grams="100"):
+        FoodNutrient.objects.get_or_create(
+            food=self.lentils, nutrient=Nutrient.objects.get(code=code),
+            defaults={"amount_per_100g": Decimal(amount_per_100g)},
+        )
+        FoodLog.objects.create(user=self.user, food=self.lentils, grams=Decimal(grams), eaten_on=TODAY)
+
+    def totals(self):
+        return {total.nutrient.code: total for total in daily_summary(self.user, TODAY)}
+
+    def test_supplements_add_to_the_total_and_say_how_much(self):
+        self.eat("vitamin_d", "2")
+        self.take(self.product(vitamin_d="25"), units="2")
+        vitamin_d = self.totals()["vitamin_d"]
+        self.assertEqual((vitamin_d.amount, vitamin_d.supplement_amount), (Decimal("52"), Decimal("50")))
+
+    def test_a_day_with_only_supplements_is_a_logged_day(self):
+        self.take(self.product(vitamin_d="25"))
+        self.assertTrue(self.totals()["vitamin_d"].logged)
+
+    def test_folic_acid_counts_1_7_times_toward_the_folate_target(self):
+        self.take(self.product(folic_acid="400"))
+        self.assertEqual(self.totals()["folate"].amount, Decimal("680"))
+
+    def test_folic_acid_limit_is_checked_in_folic_acid_not_dfe(self):
+        # 2 x 400 µg = 800 µg folic acid: under 1000 µg, although it is 1360 µg DFE.
+        self.take(self.product(folic_acid="400"), units="2")
+        folate = self.totals()["folate"]
+        self.assertEqual(folate.limited_amount, Decimal("800"))
+        self.assertFalse(folate.is_over_limit)
+        self.take(self.product(methylfolate="300"))
+        self.assertTrue(self.totals()["folate"].is_over_limit)
+
+    def test_magnesium_limit_counts_supplements_only(self):
+        self.eat("magnesium", "400")
+        self.assertFalse(self.totals()["magnesium"].is_over_limit)
+        self.take(self.product(magnesium="300"))
+        magnesium = self.totals()["magnesium"]
+        self.assertEqual((magnesium.amount, magnesium.limited_amount), (Decimal("700"), Decimal("300")))
+        self.assertEqual(magnesium.status, NutrientTotal.OVER)
+
+    def test_each_niacin_form_has_its_own_limit(self):
+        self.take(self.product(nicotinic_acid="20", nicotinamide="20"))
+        niacin = self.totals()["niacin"]
+        flags = {limit.form.code: over for limit, over in zip(niacin.limits, niacin.over_limits)}
+        self.assertEqual(flags, {"nicotinic_acid": True, "nicotinamide": False})
+        self.assertEqual(niacin.amount, Decimal("40"))
+
+    def test_preformed_vitamin_a_counts_toward_retinol_beta_carotene_does_not(self):
+        self.take(self.product(beta_carotene="3500"))
+        vitamin_a = self.totals()["vitamin_a"]
+        self.assertEqual(vitamin_a.amount, Decimal("3500"))
+        self.assertFalse(vitamin_a.is_over_limit)
+        self.take(self.product(preformed_vitamin_a="3500"))
+        vitamin_a = self.totals()["vitamin_a"]
+        self.assertEqual((vitamin_a.amount, vitamin_a.limited_amount), (Decimal("7000"), Decimal("3500")))
+        self.assertTrue(vitamin_a.is_over_limit)
+
+    def test_all_source_limits_count_food_and_supplements(self):
+        self.eat("vitamin_d", "60")
+        self.assertFalse(self.totals()["vitamin_d"].is_over_limit)
+        self.take(self.product(vitamin_d="50"))
+        self.assertTrue(self.totals()["vitamin_d"].is_over_limit)
+
+    def test_other_users_supplements_do_not_count(self):
+        other = HealthUser.objects.create_user("other", "other@example.com", "Graphite-Chalk-26")
+        other_product = Product.objects.create(name="Theirs", dose_unit=Product.DoseUnit.TABLET, owner=other)
+        ProductIngredient.objects.create(
+            product=other_product, nutrient=Nutrient.objects.get(code="vitamin_d"), amount_per_unit=50,
+        )
+        self.take(other_product, user=other)
+        self.assertEqual(self.totals()["vitamin_d"].amount, Decimal("0"))
+
+    def test_supplement_queries_do_not_grow_with_products(self):
+        self.take(self.product(vitamin_d="25"))
+        with CaptureQueriesContext(connection) as one:
+            daily_summary(self.user, TODAY)
+        for code in ("zinc", "iron", "magnesium"):
+            self.take(self.product(**{code: "5"}))
+        with CaptureQueriesContext(connection) as four:
+            daily_summary(self.user, TODAY)
+        self.assertEqual(len(four), len(one))
+
+    def test_readings_mark_the_limit_that_is_over_and_name_supplements(self):
+        self.take(self.product(nicotinic_acid="20"))
+        self.client.force_login(self.user)
+        content = self.client.get(reverse("journal")).content.decode()
+        row = content.split('<span class="readings__symbol">B3</span>')[1].split("</tr>")[0]
+        self.assertIn("of which supplements 20 mg NE", row)
+        self.assertEqual(row.count("readings__over"), 1)
+        nicotinic, nicotinamide = row.split("nicotinamide")[0], row.split("nicotinamide")[1]
+        self.assertIn("readings__over", nicotinic)
+        self.assertNotIn("readings__over", nicotinamide)
+
+    def test_supplements_only_and_form_limits_show_the_amount_they_check(self):
+        self.take(self.product(folic_acid="400", nicotinamide="50"))
+        folate, niacin = self.totals()["folate"], self.totals()["niacin"]
+        self.assertEqual(folate.limit_rows[0].checked, Decimal("400"))
+        checked = {row.subject: row.checked for row in niacin.limit_rows}
+        self.assertEqual(checked, {"nicotinic acid": None, "nicotinamide": Decimal("50")})
+
+    def test_all_source_limits_do_not_repeat_the_total(self):
+        self.take(self.product(vitamin_d="25"))
+        self.assertIsNone(self.totals()["vitamin_d"].limit_rows[0].checked)
+
+    def test_supplements_only_limits_say_fortified_foods_are_not_counted(self):
+        self.take(self.product(magnesium="100"))
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("journal")), "fortified foods can&#x27;t be told apart")
 
 
 class SupplementJournalTests(TestCase):

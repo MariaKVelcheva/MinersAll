@@ -1,3 +1,4 @@
+from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -8,8 +9,10 @@ from minersAll.foods.models import FoodNutrient
 from minersAll.journal.models import FoodLog
 from minersAll.nutrients.models import EnergyRequirement, IntakeRange, Nutrient, NutrientRequirement, UpperLimit
 from minersAll.nutrients.querysets import ENERGY_GAP_ACTIVITY, ENERGY_GAP_AGE, KJ_PER_KCAL
+from minersAll.supplements.models import ProductIngredient, SupplementLog
 
 HUNDRED = Decimal("100")
+ZERO = Decimal("0")
 
 # EU food labelling rule (Regulation (EU) No 1169/2011, Annex I): salt = sodium × 2.5.
 SODIUM = "sodium"
@@ -88,9 +91,19 @@ class LimitRow:
     subject: str   # what the limit is about, if not the whole nutrient
     kind: str      # "UL", "safe level of intake"…
     scope: str     # e.g. "supplements and fortified foods only"
+    over: bool = False
+    note: str = ""
+    # What the limit is compared with, shown when it differs from the total:
+    # supplements only (folate, magnesium) or one form (niacin).
+    checked: Decimal | None = None
 
 
-def describe_limit(nutrient, limit):
+# Limits on supplements and fortified foods: the app knows the supplements,
+# but CIQUAL doesn't say which foods are fortified.
+ADDED_LIMIT_NOTE = _("compared with your supplements; fortified foods can't be told apart in the food data")
+
+
+def describe_limit(nutrient, limit, over=False, checked=None):
     if limit.measured_on is not None:
         unit, subject = limit.measured_on.short_unit, limit.measured_on.name.lower()
     elif limit.applies_to == UpperLimit.AppliesTo.FORM:
@@ -101,7 +114,52 @@ def describe_limit(nutrient, limit):
         unit, subject = nutrient.short_unit, ""
     kind = _("UL") if limit.limit_type == UpperLimit.LimitType.UL else limit.get_limit_type_display().lower()
     scope = limit.get_applies_to_display().lower() if limit.applies_to == UpperLimit.AppliesTo.ADDED else ""
-    return LimitRow(amount=limit.amount, unit=unit, subject=subject, kind=kind, scope=scope)
+    note = ADDED_LIMIT_NOTE if limit.applies_to == UpperLimit.AppliesTo.ADDED else ""
+    shows_checked = limit.measured_on_id is None and limit.applies_to != UpperLimit.AppliesTo.ALL
+    return LimitRow(
+        amount=limit.amount, unit=unit, subject=subject, kind=kind, scope=scope, over=over, note=note,
+        checked=checked if shows_checked and checked else None,
+    )
+
+
+@dataclass
+class SupplementIntake:
+    """What the day's supplements add, in the units each check needs."""
+    logged: bool = False
+    # Nutrient id → amount in the nutrient's own unit (µg DFE for folate).
+    by_nutrient: dict = field(default_factory=lambda: defaultdict(Decimal))
+    # Nutrient id → amount as printed on the labels (µg folic acid, not DFE):
+    # what "supplements and fortified foods only" limits are about.
+    as_labelled: dict = field(default_factory=lambda: defaultdict(Decimal))
+    # Form id → amount as printed (nicotinic acid, nicotinamide).
+    by_form: dict = field(default_factory=lambda: defaultdict(Decimal))
+    # Component id → amount as printed (retinol from preformed vitamin A).
+    by_component: dict = field(default_factory=lambda: defaultdict(Decimal))
+
+
+def supplement_intake(user, day):
+    logs = list(SupplementLog.objects.filter(user=user, taken_on=day))
+    intake = SupplementIntake(logged=bool(logs))
+    if not logs:
+        # A day without supplements costs one query, not two.
+        return intake
+
+    ingredients = defaultdict(list)
+    for ingredient in ProductIngredient.objects.filter(
+        product_id__in={log.product_id for log in logs},
+    ).select_related("form"):
+        ingredients[ingredient.product_id].append(ingredient)
+
+    for log in logs:
+        for ingredient in ingredients[log.product_id]:
+            label_amount = ingredient.amount_per_unit * log.units
+            intake.by_nutrient[ingredient.nutrient_id] += ingredient.amount_in_nutrient_unit * log.units
+            intake.as_labelled[ingredient.nutrient_id] += label_amount
+            if ingredient.form_id is not None:
+                intake.by_form[ingredient.form_id] += label_amount
+                if ingredient.form.component_id is not None:
+                    intake.by_component[ingredient.form.component_id] += label_amount
+    return intake
 
 
 @dataclass
@@ -121,7 +179,13 @@ class NutrientTotal:
     logged: bool
     below_detection: bool
     missing_data: bool
-    limited_amount: Decimal | None = None
+    # Part of `amount` that comes from supplements, in the nutrient's unit.
+    supplement_amount: Decimal = ZERO
+    # The amount each limit is compared with, in the same order as `limits`:
+    # the total for limits on all sources, the supplements as labelled for
+    # "supplements only" limits, one form's amount for limits on a form, a
+    # component's total for limits measured on it. None: can't be checked.
+    limit_amounts: list = field(default_factory=list)
     target_type: str = ""
     limits: list = field(default_factory=list)
     lower_bound_note: str = ""
@@ -131,12 +195,21 @@ class NutrientTotal:
     day_energy_kj: Decimal | None = None
 
     @property
+    def over_limits(self):
+        """One flag per limit, in the same order as `limits`."""
+        return [
+            checked is not None and checked > limit.amount
+            for limit, checked in zip(self.limits, self.limit_amounts)
+        ]
+
+    @property
     def is_over_limit(self):
-        return (
-            self.limit is not None
-            and self.limited_amount is not None
-            and self.limited_amount > self.limit.amount
-        )
+        return any(self.over_limits)
+
+    @property
+    def limited_amount(self):
+        """The amount the first limit is compared with (retinol for vitamin A)."""
+        return self.limit_amounts[0] if self.limit_amounts else None
 
     @property
     def status(self):
@@ -246,7 +319,10 @@ class NutrientTotal:
 
     @property
     def limit_rows(self):
-        return [describe_limit(self.nutrient, limit) for limit in self.limits]
+        return [
+            describe_limit(self.nutrient, limit, over, checked)
+            for limit, over, checked in zip(self.limits, self.over_limits, self.limit_amounts)
+        ]
 
     @property
     def component(self):
@@ -265,6 +341,7 @@ def daily_summary(user, day):
     requirements = NutrientRequirement.objects.by_nutrient_for_user(user)
     limits = UpperLimit.objects.every_form_by_nutrient_for_user(user)
     ranges = {row.nutrient_id: row for row in IntakeRange.objects.for_age_and_sex(user.age, user.sex)}
+    supplements = supplement_intake(user, day)
     mj_per_day = EnergyRequirement.objects.mj_for_user(user)
     # Only asked when the energy value is missing, so a normal day costs no query.
     energy_gap = EnergyRequirement.objects.gap_for(user) if mj_per_day is None else None
@@ -284,6 +361,9 @@ def daily_summary(user, day):
             else:
                 amount += value.amount_per_100g * log.grams / HUNDRED
 
+        supplement_amount = supplements.by_nutrient[nutrient.id] + supplements.by_component[nutrient.id]
+        amount += supplement_amount
+
         requirement = requirements.get(nutrient.id)
         nutrient_limits = limits.get(nutrient.id, [])
         target = requirement.amount_for_energy(mj_per_day) if requirement else None
@@ -292,9 +372,10 @@ def daily_summary(user, day):
             amount=amount,
             target=target,
             limit=nutrient_limits[0] if nutrient_limits else None,
-            logged=bool(logs),
+            logged=bool(logs) or supplements.logged,
             below_detection=below_detection,
             missing_data=missing_data,
+            supplement_amount=supplement_amount,
             target_type=requirement.value_type if requirement else "",
             limits=nutrient_limits,
             lower_bound_note=LOWER_BOUNDS.get(nutrient.code, ""),
@@ -307,7 +388,7 @@ def daily_summary(user, day):
         (total.amount for total in totals.values() if total.nutrient.kind == Nutrient.Kind.ENERGY), None,
     )
     for total in totals.values():
-        total.limited_amount = limited_amount(total, totals)
+        total.limit_amounts = [limit_amount(limit, total, totals, supplements) for limit in total.limits]
         total.day_energy_kj = energy_kj
 
     # Components (retinol) are only there to check a limit: they get no tile.
@@ -325,13 +406,17 @@ def no_target_reason(nutrient, requirement, target, energy_gap, intake_range):
     return NO_TARGET_FALLBACK
 
 
-def limited_amount(total, totals):
-    limit = total.limit
-    if limit is None:
-        return None
+def limit_amount(limit, total, totals, supplements):
+    """The amount one limit is compared with, or None if it can't be checked."""
     if limit.measured_on_id is not None:
+        # Retinol: from food and from preformed vitamin A supplements.
         return totals[limit.measured_on_id].amount
     if limit.applies_to == UpperLimit.AppliesTo.ALL:
         return total.amount
+    if limit.applies_to == UpperLimit.AppliesTo.ADDED:
+        # As labelled: the folic acid limit is in µg of folic acid, not DFE.
+        return supplements.as_labelled.get(limit.nutrient_id, ZERO)
+    if limit.form_id is not None:
+        return supplements.by_form.get(limit.form_id, ZERO)
     return None
 

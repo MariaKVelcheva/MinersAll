@@ -26,7 +26,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
   - [x] `NutrientForm` (folic acid, methylfolate, nicotinic acid, nicotinamide, preformed vitamin A, beta-carotene) and `UpperLimit.form` (migrations 0026-0028).
     - [x] `supplements` app: `Product`, `ProductIngredient`, `SupplementLog` (models, admin, tests).
     - [x] Pages: my products (add, edit, delete), log a supplement on the day page, repeat the day before.
-  - [ ] Summary: supplement amounts, "supplements only" and per-form limits checked at last.
+  - [x] Summary: supplement amounts, "supplements only" and per-form limits checked at last.
   - [ ] Later: Compl'Alim import (products sold in France), DSLD import (US products, IU conversion for vitamins A, D and E), photo pre-fill of the product form.
 - [ ] Folate: EFSA (2022) proposes a DFE factor of 2 for methylfolate at 400 µg/day and above; the app uses 1.7 throughout, so high-dose methylfolate is slightly under-counted toward the target.
 - [ ] Glycemic index warnings (`show_high_gi_warnings`): CIQUAL has no GI column, so this needs a separate, sourced GI dataset mapped to CIQUAL foods. Sugars can't stand in for GI. EFSA (2010) found the evidence on GI inconclusive: the science note must say so.
@@ -67,7 +67,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 ### Display
 
 - Limits on one form (niacin forms, folic acid, retinol) or on added nutrients only are shown in plain mass of that form, never in equivalents.
-- Niacin shows both form limits; the stricter one decides "over".
+- Every limit is compared with its own amount: limits on all sources with food + supplements, "supplements only" limits (folate, magnesium) with the supplements as labelled (µg folic acid, not DFE), each niacin limit with its own form, vitamin A's with retinol from food and preformed supplements. A nutrient is "over" if any of its limits is, and only that limit row says so. Supplements-only and form limits show the amount they check ("yours: 400 µg"), since it differs from the total.
 - Amounts are rounded by size and drop trailing zeros (`amount` filter).
 - Targets show their type (PRI, AI, safe and adequate); missing targets and missing limits say why.
 - The energy breakdown is shown on the day page, not the profile: `accounts` must not import `nutrients`.
