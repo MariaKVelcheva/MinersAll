@@ -1,0 +1,50 @@
+{% extends "common/base.html" %}
+{% load i18n journal_tags %}
+
+{% block title %}{% translate "Your supplements" %}{% endblock %}
+
+{% block content %}
+    {% translate "Labels" as page_name %}
+    {% translate "Sulfur" as element_name %}
+    {% include "common/partials/_page_tile.html" with number=16 symbol="S" name=page_name element=element_name %}
+
+    <h1 class="page-title">{% translate "Your supplements" %}</h1>
+    <p class="page-intro">{% translate "Add each product once, from its label. Then log it on any day from your journal." %}</p>
+
+    <p><a class="button" href="{% url 'supplement_product_new' %}">{% translate "Add a product" %}</a></p>
+
+    {% if products %}
+        <ul class="product-list">
+            {% for product in products %}
+                <li class="product">
+                    <div class="product__header">
+                        <h2 class="product__name">{{ product }}</h2>
+                        <span class="product__unit">{% blocktranslate with unit=product.get_dose_unit_display %}per {{ unit }}{% endblocktranslate %}</span>
+                    </div>
+                    <ul class="product__ingredients">
+                        {% for ingredient in product.ingredients.all %}
+                            <li>
+                                <span>{% if ingredient.form %}{{ ingredient.nutrient.name }}: {{ ingredient.form.name }}{% else %}{{ ingredient.nutrient.name }}{% endif %}</span>
+                                <span class="product__amount">{{ ingredient.amount_per_unit|amount }} {% if ingredient.form %}{{ ingredient.nutrient.base_unit }}{% else %}{{ ingredient.nutrient.short_unit }}{% endif %}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="product__actions">
+                        <a class="link-button" href="{% url 'supplement_product_edit' product.pk %}">
+                            {% translate "Edit" %}<span class="visually-hidden"> {{ product }}</span>
+                        </a>
+                        <form class="inline-form" method="post" action="{% url 'supplement_product_delete' product.pk %}">
+                            {% csrf_token %}
+                            <button class="link-button" type="submit">
+                                {% translate "Delete" %}<span class="visually-hidden"> {{ product }}</span>
+                            </button>
+                        </form>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="journal-empty">{% translate "No products yet. Add the first one from its label." %}</p>
+    {% endif %}
+{% endblock %}
+

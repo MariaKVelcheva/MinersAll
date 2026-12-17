@@ -10,5 +10,8 @@ urlpatterns = [
     path("<date:day>/", views.DayView.as_view(), name="journal_day"),
     path("<date:day>/add/", views.AddFoodView.as_view(), name="journal_add"),
     path("remove/<int:pk>/", views.RemoveFoodView.as_view(), name="journal_remove"),
+    path("<date:day>/supplements/add/", views.AddSupplementView.as_view(), name="journal_add_supplement"),
+    path("<date:day>/supplements/repeat/", views.RepeatSupplementsView.as_view(), name="journal_repeat_supplements"),
+    path("supplements/remove/<int:pk>/", views.RemoveSupplementView.as_view(), name="journal_remove_supplement"),
 ]
 

@@ -26,6 +26,7 @@
         <nav class="site-nav" aria-label="{% translate 'Main' %}">
             {% if user.is_authenticated %}
                 <a href="{% url 'journal' %}">{% translate "Journal" %}</a>
+                <a href="{% url 'supplement_products' %}">{% translate "Supplements" %}</a>
                 <a href="{% url 'onboarding' %}">{% translate "Profile" %}</a>
                 <form class="inline-form" method="post" action="{% url 'logout' %}">
                     {% csrf_token %}

@@ -15,6 +15,7 @@ from minersAll.journal.search import search_foods, stem
 from minersAll.journal.summary import NutrientTotal, daily_summary
 from minersAll.journal.templatetags.journal_tags import amount
 from minersAll.nutrients.models import Nutrient, Source, UpperLimit, NutrientRequirement, IntakeRange
+from minersAll.supplements.models import SupplementLog, Product
 
 TODAY = date.today()
 
@@ -511,6 +512,91 @@ class JournalViewTests(TestCase):
         response = self.client.post(reverse("journal_remove", args=[log.pk]))
         self.assertEqual(response.status_code, 404)
         self.assertTrue(FoodLog.objects.filter(pk=log.pk).exists())
+
+
+class SupplementJournalTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = HealthUser.objects.create_user(
+            "kiara", "kiara@example.com", "Graphite-Chalk-26",
+            date_of_birth=birth_date_for_age(34), sex="F", activity_level="moderate",
+        )
+        cls.other = HealthUser.objects.create_user(
+            "other", "other@example.com", "Graphite-Chalk-26",
+            date_of_birth=birth_date_for_age(40), sex="M", activity_level="moderate",
+        )
+        cls.magnesium = Product.objects.create(name="Magnesium", dose_unit=Product.DoseUnit.TABLET, owner=cls.user)
+        cls.vitamin_d = Product.objects.create(name="Vitamin D", dose_unit=Product.DoseUnit.DROP, owner=cls.user)
+        cls.theirs = Product.objects.create(name="Theirs", dose_unit=Product.DoseUnit.TABLET, owner=cls.other)
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def add(self, product, units="1", day=TODAY, htmx=False):
+        headers = {"HX-Request": "true"} if htmx else {}
+        url = reverse("journal_add_supplement", args=[day])
+        return self.client.post(url, {"product": product.pk, "units": units}, headers=headers)
+
+    def test_day_page_offers_only_the_users_products(self):
+        content = self.client.get(reverse("journal")).content.decode()
+        self.assertIn("Magnesium (tablet)", content)
+        self.assertNotIn("Theirs", content)
+
+    def test_adding_a_supplement_logs_it_for_that_day(self):
+        yesterday = TODAY - timedelta(days=1)
+        self.add(self.magnesium, units="2", day=yesterday)
+        log = SupplementLog.objects.get(user=self.user)
+        self.assertEqual((log.product, log.units, log.taken_on), (self.magnesium, Decimal("2"), yesterday))
+
+    def test_adding_with_htmx_updates_the_supplements_section(self):
+        response = self.add(self.vitamin_d, units="0.5", htmx=True)
+        self.assertContains(response, 'id="day-supplements"')
+        self.assertContains(response, "Added 0.5 × Vitamin D.")
+
+    def test_another_users_product_cannot_be_logged(self):
+        self.add(self.theirs)
+        self.assertFalse(SupplementLog.objects.exists())
+
+    def test_supplements_cannot_be_logged_in_the_future(self):
+        response = self.add(self.magnesium, day=TODAY + timedelta(days=1))
+        self.assertEqual(response.status_code, 404)
+
+    def test_removing_only_works_on_the_users_own_logs(self):
+        theirs = SupplementLog.objects.create(user=self.other, product=self.theirs, units=1)
+        response = self.client.post(reverse("journal_remove_supplement", args=[theirs.pk]))
+        self.assertEqual(response.status_code, 404)
+        mine = SupplementLog.objects.create(user=self.user, product=self.magnesium, units=1)
+        self.client.post(reverse("journal_remove_supplement", args=[mine.pk]))
+        self.assertFalse(SupplementLog.objects.filter(pk=mine.pk).exists())
+
+    def test_repeat_copies_the_day_before_without_duplicates(self):
+        yesterday = TODAY - timedelta(days=1)
+        SupplementLog.objects.create(user=self.user, product=self.magnesium, units=2, taken_on=yesterday)
+        SupplementLog.objects.create(user=self.user, product=self.vitamin_d, units=3, taken_on=yesterday)
+        SupplementLog.objects.create(user=self.user, product=self.magnesium, units=1, taken_on=TODAY)
+        SupplementLog.objects.create(user=self.other, product=self.theirs, units=1, taken_on=yesterday)
+
+        self.client.post(reverse("journal_repeat_supplements", args=[TODAY]))
+
+        today = SupplementLog.objects.filter(user=self.user, taken_on=TODAY)
+        self.assertEqual(
+            sorted((log.product.name, log.units) for log in today),
+            [("Magnesium", Decimal("1")), ("Vitamin D", Decimal("3"))],
+        )
+        self.assertFalse(SupplementLog.objects.filter(user=self.user, product=self.theirs).exists())
+
+    def test_repeat_button_shows_only_when_the_day_before_has_supplements(self):
+        self.assertNotContains(self.client.get(reverse("journal")), "Repeat the day before")
+        SupplementLog.objects.create(user=self.user, product=self.magnesium, units=1, taken_on=TODAY - timedelta(days=1))
+        self.assertContains(self.client.get(reverse("journal")), "Repeat the day before")
+
+    def test_repeat_message_uses_singular_and_plural(self):
+        yesterday = TODAY - timedelta(days=1)
+        SupplementLog.objects.create(user=self.user, product=self.magnesium, units=1, taken_on=yesterday)
+        response = self.client.post(reverse("journal_repeat_supplements", args=[TODAY]), follow=True)
+        self.assertContains(response, "Added 1 supplement from the day before.")
+        response = self.client.post(reverse("journal_repeat_supplements", args=[TODAY]), follow=True)
+        self.assertContains(response, "Everything from the day before is already logged.")
 
 
 class SearchTests(TestCase):

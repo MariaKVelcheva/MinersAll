@@ -6,17 +6,18 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, ngettext
 from django.views import View
 from django.views.generic import TemplateView
 
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
-from minersAll.journal.forms import FoodLogForm
+from minersAll.journal.forms import FoodLogForm, SupplementLogForm
 from minersAll.journal.models import FoodLog
 from minersAll.journal.periodic import periodic_table
 from minersAll.journal.search import MIN_QUERY_LENGTH, search_foods
 from minersAll.journal.summary import daily_summary
 from minersAll.nutrients.models import Nutrient, EnergyRequirement
+from minersAll.supplements.models import SupplementLog
 
 UPDATE_TEMPLATE = "journal/partials/_day_update.html"
 RESULTS_TEMPLATE = "journal/partials/_search_results.html"
@@ -53,6 +54,9 @@ def day_context(user, day):
         "any_below_detection": any(total.below_detection for total in totals),
         "any_missing_data": any(total.missing_data for total in totals),
         "logs": FoodLog.objects.filter(user=user, eaten_on=day).select_related("food"),
+        "supplement_logs": SupplementLog.objects.filter(user=user, taken_on=day).select_related("product"),
+        "supplement_form": SupplementLogForm(user=user),
+        "can_repeat_supplements": SupplementLog.objects.filter(user=user, taken_on=day - timedelta(days=1)).exists(),
         "any_no_limit": any(not total.limits for total in elements + macros),
     }
 
@@ -136,5 +140,61 @@ class RemoveFoodView(ProfileCompleteRequiredMixin, View):
         day = log.eaten_on
         message = _("Removed %(food)s.") % {"food": log.food}
         log.delete()
+        return updated_day_response(request, day, message)
+
+
+class AddSupplementView(ProfileCompleteRequiredMixin, View):
+
+    def post(self, request, day):
+        day = checked_day(day)
+        form = SupplementLogForm(request.POST, user=request.user)
+
+        if not form.is_valid():
+            message = _("Choose one of your products and an amount of at least 0.01.")
+            if is_htmx(request):
+                context = day_context(request.user, day) | {"status": message, "status_error": True}
+                return render(request, UPDATE_TEMPLATE, context)
+            messages.error(request, message)
+            return redirect(day_url(day))
+
+        log = form.save(commit=False)
+        log.user = request.user
+        log.taken_on = day
+        log.save()
+        message = _("Added %(units)s × %(product)s.") % {"units": log.units.normalize(), "product": log.product}
+        return updated_day_response(request, day, message)
+
+
+class RemoveSupplementView(ProfileCompleteRequiredMixin, View):
+
+    def post(self, request, pk):
+        log = get_object_or_404(SupplementLog, pk=pk, user=request.user)
+        day = log.taken_on
+        message = _("Removed %(product)s.") % {"product": log.product}
+        log.delete()
+        return updated_day_response(request, day, message)
+
+
+class RepeatSupplementsView(ProfileCompleteRequiredMixin, View):
+    """Copy the day before's supplements, skipping products already logged."""
+
+    def post(self, request, day):
+        day = checked_day(day)
+        already = SupplementLog.objects.filter(user=request.user, taken_on=day).values("product")
+        previous = SupplementLog.objects.filter(
+            user=request.user, taken_on=day - timedelta(days=1),
+        ).exclude(product__in=already)
+        copies = SupplementLog.objects.bulk_create(
+            SupplementLog(user=request.user, product_id=log.product_id, units=log.units, taken_on=day)
+            for log in previous
+        )
+        if copies:
+            message = ngettext(
+                "Added %(count)s supplement from the day before.",
+                "Added %(count)s supplements from the day before.",
+                len(copies),
+            ) % {"count": len(copies)}
+        else:
+            message = _("Everything from the day before is already logged.")
         return updated_day_response(request, day, message)
 

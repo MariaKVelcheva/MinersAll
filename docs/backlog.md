@@ -25,7 +25,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [ ] Supplements (in progress; design settled, see "Decisions taken"):
   - [x] `NutrientForm` (folic acid, methylfolate, nicotinic acid, nicotinamide, preformed vitamin A, beta-carotene) and `UpperLimit.form` (migrations 0026-0028).
     - [x] `supplements` app: `Product`, `ProductIngredient`, `SupplementLog` (models, admin, tests).
-  - [ ] Pages: my products, log a supplement, repeat from yesterday.
+    - [x] Pages: my products (add, edit, delete), log a supplement on the day page, repeat the day before.
   - [ ] Summary: supplement amounts, "supplements only" and per-form limits checked at last.
   - [ ] Later: Compl'Alim import (products sold in France), DSLD import (US products, IU conversion for vitamins A, D and E), photo pre-fill of the product form.
 - [ ] Folate: EFSA (2022) proposes a DFE factor of 2 for methylfolate at 400 µg/day and above; the app uses 1.7 throughout, so high-dose methylfolate is slightly under-counted toward the target.
@@ -75,6 +75,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Energy eaten is a plain line in the readings (kJ and kcal): no tile, bar, colour, "remaining" or "% of need". Nothing may reward eating less.
 - Range tiles show the share as "E%" (not "%", which means "of the target" on every other tile), rounded like the readings (`amount`), so a tile never shows "35" for 35.2 % while marked above. Within the range fills the tile; outside it is dotted and neutral, never rust: being outside a range is not being over a limit.
 - Macronutrients have their own readings table; the "Readings" table keeps minerals and vitamins only. Rows come from one partial (`_reading_row.html`).
+- Supplement pages: one "Ingredient" dropdown that already includes the form ("Folate: Folic acid · µg"), so a nutrient can't be paired with another nutrient's form. Logging views live in `journal` (they re-render the day); product pages live in `supplements`, which never imports `journal`. "Repeat the day before" skips products already logged that day.
 - Energy eaten is shown under the macronutrients table, where it explains the shares, and away from the energy need note, so the two are not read as "eaten vs need".
 - Carbohydrate and fat tiles show the share of the day's energy against EFSA's range (below, within, above). The shares don't add up to 100%: the regulation's energy also counts fibre, alcohol, polyols and organic acids.
 

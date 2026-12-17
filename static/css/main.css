@@ -1148,3 +1148,123 @@ input[type="search"] {
     }
 }
 
+/* Supplements (December 2026) */
+
+.product-list {
+    display: grid;
+    gap: 1rem;
+    max-width: 48rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.product {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--graphite-700);
+    border-radius: var(--radius);
+    background: var(--graphite-850);
+}
+
+.product__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.product__name {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.product__unit,
+.product__amount {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--chalk-muted);
+}
+
+.product__ingredients {
+    margin: 0.75rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.product__ingredients li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px dotted var(--graphite-600);
+}
+
+.product__actions,
+.form-actions,
+.supplement-links {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.ingredient-row {
+    display: grid;
+    grid-template-columns: 1fr 11rem;
+    align-items: start;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px dotted var(--graphite-600);
+}
+
+.ingredient-row__delete,
+.ingredient-row > .field__error {
+    grid-column: 1 / -1;
+    font-size: 0.85rem;
+    color: var(--chalk-muted);
+}
+
+.ingredient-row--error select,
+.ingredient-row--error input {
+    border-color: var(--danger);
+}
+
+.supplement-add {
+    display: grid;
+    grid-template-columns: 1fr 7rem auto;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 48rem;
+    margin: 1rem 0;
+}
+
+.supplement-add__units {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.supplement-add__units input {
+    flex: 1;
+    min-width: 0;
+}
+
+.site-nav a,
+.site-nav .link-button {
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .ingredient-row,
+    .supplement-add {
+        grid-template-columns: 1fr;
+    }
+
+    .site-nav {
+        gap: 0.8rem;
+        font-size: 0.9rem;
+    }
+
+    .sample {
+        flex-wrap: wrap;
+    }
+}

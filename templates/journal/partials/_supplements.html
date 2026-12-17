@@ -1,0 +1,50 @@
+{% load i18n %}
+<section id="day-supplements" class="journal-section" {% if oob %}hx-swap-oob="true"{% endif %}>
+    <h2 class="section-title">{% translate "Supplements" %}</h2>
+    {% if supplement_logs %}
+        <ul class="sample-list">
+            {% for log in supplement_logs %}
+                <li class="sample">
+                    <span class="sample__food">{{ log.product }}</span>
+                    <span class="sample__grams">{{ log.units|floatformat:"-2" }} × {{ log.product.get_dose_unit_display }}</span>
+                    <form class="inline-form" method="post" action="{% url 'journal_remove_supplement' log.pk %}"
+                          hx-post="{% url 'journal_remove_supplement' log.pk %}" hx-swap="none">
+                        {% csrf_token %}
+                        <button class="link-button" type="submit">
+                            {% translate "Remove" %}<span class="visually-hidden"> {{ log.product }}</span>
+                        </button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="journal-empty">{% translate "No supplements logged for this day." %}</p>
+    {% endif %}
+
+    {% if supplement_form.fields.product.queryset.exists %}
+        <form class="supplement-add" method="post" action="{% url 'journal_add_supplement' day %}"
+              hx-post="{% url 'journal_add_supplement' day %}" hx-swap="none">
+            {% csrf_token %}
+            <label class="visually-hidden" for="{{ supplement_form.product.id_for_label }}">{% translate "Product" %}</label>
+            {{ supplement_form.product }}
+            <label class="supplement-add__units">
+                <span class="visually-hidden">{% translate "How many dose units" %}</span>
+                {{ supplement_form.units }}
+                <span aria-hidden="true">×</span>
+            </label>
+            <button class="button button--small" type="submit">{% translate "Add" %}</button>
+        </form>
+    {% endif %}
+
+    <div class="supplement-links">
+        {% if can_repeat_supplements %}
+            <form class="inline-form" method="post" action="{% url 'journal_repeat_supplements' day %}"
+                  hx-post="{% url 'journal_repeat_supplements' day %}" hx-swap="none">
+                {% csrf_token %}
+                <button class="button button--small button--ghost" type="submit">{% translate "Repeat the day before" %}</button>
+            </form>
+        {% endif %}
+        <a class="link-button" href="{% url 'supplement_products' %}">{% translate "Your supplements" %}</a>
+    </div>
+</section>
+

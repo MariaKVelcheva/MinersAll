@@ -1,0 +1,54 @@
+{% extends "common/base.html" %}
+{% load i18n %}
+
+{% block title %}{% if product.pk %}{% translate "Edit a product" %}{% else %}{% translate "Add a product" %}{% endif %}{% endblock %}
+
+{% block content %}
+    {% translate "Labels" as page_name %}
+    {% translate "Sulfur" as element_name %}
+    {% include "common/partials/_page_tile.html" with number=16 symbol="S" name=page_name element=element_name %}
+
+    <h1 class="page-title">{% if product.pk %}{% translate "Edit a product" %}{% else %}{% translate "Add a product" %}{% endif %}</h1>
+    <p class="page-intro">{% translate "Copy the amounts exactly as the label prints them, per tablet, capsule or other dose unit." %}</p>
+
+    <form class="form" method="post" novalidate>
+        {% csrf_token %}
+
+        <section class="form-group">
+            <h2 class="form-group__title"><span class="form-group__number">01</span>{% translate "The product" %}</h2>
+            {% include "common/partials/_field.html" with field=form.name %}
+            {% include "common/partials/_field.html" with field=form.brand %}
+            {% include "common/partials/_field.html" with field=form.dose_unit %}
+        </section>
+
+        <section class="form-group">
+            <h2 class="form-group__title"><span class="form-group__number">02</span>{% translate "The label" %}</h2>
+            <p class="field__help">{% translate "One line per ingredient. Leave the extra lines empty. Where the label names the form (folic acid, nicotinamide…), pick that form." %}</p>
+
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}
+                <div class="form-errors">
+                    {% for error in formset.non_form_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            {% for line in formset %}
+                <div class="ingredient-row{% if line.errors %} ingredient-row--error{% endif %}">
+                    {% for hidden in line.hidden_fields %}{{ hidden }}{% endfor %}
+                    {% include "common/partials/_field.html" with field=line.ingredient %}
+                    {% include "common/partials/_field.html" with field=line.amount_per_unit %}
+                    {% if line.instance.pk %}
+                        <label class="ingredient-row__delete">{{ line.DELETE }} {% translate "Remove" %}</label>
+                    {% endif %}
+                    {% for error in line.non_field_errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+        </section>
+
+        <div class="form-actions">
+            <button class="button" type="submit">{% translate "Save" %}</button>
+            <a class="link-button" href="{% url 'supplement_products' %}">{% translate "Cancel" %}</a>
+        </div>
+    </form>
+{% endblock %}
+
