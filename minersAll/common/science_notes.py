@@ -73,7 +73,8 @@ SCIENCE_NOTES = {
 
 # Gems in the day page's readings table: by nutrient code, then by cell, at
 # most one per cell. Each sits at the end of the line it explains: "eaten" on
-# the lower-bound line, "target" after the target, "limit" after the last limit.
+# the lower-bound or data-note line, "target" after the target (or its note),
+# "limit" after the last limit (or its note).
 READING_CELLS = ("eaten", "target", "limit")
 
 READING_NOTES = {
@@ -140,6 +141,74 @@ READING_NOTES = {
             ),
             "source": _("EFSA, Summary of Tolerable Upper Intake Levels"),
             "url": "https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf",
+        },
+    },
+    "zinc": {
+        "target": {
+            "question": _("Why does zinc depend on phytate?"),
+            "text": _(
+                "Phytate, found in whole grains, legumes and nuts, binds zinc in "
+                "the gut, so less of it is absorbed. EFSA gives four zinc targets "
+                "for adults, for phytate intakes from 300 to 1200 mg a day. "
+                "Miner's All uses the one for 600 mg, in the middle of that range. "
+                "If most of your meals are whole grains and legumes, your real "
+                "need is likely higher."
+            ),
+            "source": _("EFSA, Dietary Reference Values for zinc"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/3844",
+        },
+    },
+    "sodium": {
+        "target": {
+            "question": _("What does safe and adequate mean?"),
+            "text": _(
+                "EFSA couldn't work out an exact sodium requirement, so it chose "
+                "an intake it is confident is both enough and safe: 2 g a day for "
+                "adults, linked to a lower risk of heart disease and stroke. That "
+                "is 5 g of salt. Most European adults eat more."
+            ),
+            "source": _("EFSA, Dietary Reference Values for sodium"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/5778",
+        },
+    },
+    "sugars": {
+        "target": {
+            "question": _("Why is there no target for sugars?"),
+            "text": _(
+                "In 2022, EFSA looked for a safe upper amount of sugars but "
+                "couldn't set one. Its advice: keep added and free sugars "
+                "(including honey, syrups and fruit juices) as low as possible in "
+                "a nutritionally adequate diet. The number here is total sugars, "
+                "which also counts the sugars naturally in fruit, vegetables and milk."
+            ),
+            "source": _("EFSA, Tolerable upper intake level for dietary sugars"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/7074",
+        },
+    },
+    "vitamin_d": {
+        "target": {
+            "question": _("Why does the target assume little sun?"),
+            "text": _(
+                "Your skin makes vitamin D in sunlight. EFSA's target assumes "
+                "you make almost none, so that it holds everywhere in Europe and "
+                "in every season. With regular sun on your skin, you need less "
+                "from food, and possibly none."
+            ),
+            "source": _("EFSA, Dietary Reference Values for vitamin D"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/4547",
+        },
+    },
+    "vitamin_e": {
+        "eaten": {
+            "question": _("Which vitamin E counts?"),
+            "text": _(
+                "Vitamin E is a family of compounds, but EFSA counts only "
+                "alpha-tocopherol, the form recognised as essential. CIQUAL "
+                "measures alpha-tocopherol too, but for a few foods its value may "
+                "include other forms, so your total could be slightly high."
+            ),
+            "source": _("EFSA, Dietary Reference Values for vitamin E"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/4149",
         },
     },
     "vitamin_a": {

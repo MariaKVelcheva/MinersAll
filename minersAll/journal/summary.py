@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.utils.translation import gettext_lazy as _
 
+from minersAll.common.science_notes import READING_NOTES
 from minersAll.foods.ciqual import LOWER_BOUNDS, DATA_NOTES
 from minersAll.foods.models import FoodNutrient
 from minersAll.journal.models import FoodLog

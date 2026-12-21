@@ -11,7 +11,7 @@
             {% if total.below_detection %}<span class="readings__flag" title="{% translate 'Includes foods below the detection limit' %}">*</span>{% endif %}
             {% if total.missing_data %}<span class="readings__flag" title="{% translate 'Includes foods without data' %}">†</span>{% endif %}
             {% if total.lower_bound and total.logged %}<div class="readings__note">{{ total.lower_bound_note }}{% include "common/partials/_science_note.html" with note=total.gems.eaten compact=True %}</div>{% endif %}
-            {% if total.data_note and total.logged %}<span class="readings__note">{{ total.data_note }}</span>{% endif %}
+            {% if total.data_note and total.logged %}<div class="readings__note">{{ total.data_note }}{% if not total.lower_bound %}{% include "common/partials/_science_note.html" with note=total.gems.eaten compact=True %}{% endif %}</div>{% endif %}
             {% if total.salt_grams is not None and total.logged %}<span class="readings__note">≈ {{ total.salt_grams|amount }} g {% translate "salt" %}</span>{% endif %}
             {% if total.component and total.logged %}<span class="readings__note">{% blocktranslate with name=total.component.name|lower amount=total.limited_amount|amount unit=total.component.short_unit %}of which {{ name }} {{ amount }} {{ unit }}{% endblocktranslate %}</span>{% endif %}
             {% if total.supplement_amount %}<span class="readings__note">{% blocktranslate with amount=total.supplement_amount|amount %}of which supplements {{ amount }} {{ unit }}{% endblocktranslate %}</span>{% endif %}
@@ -24,11 +24,14 @@
             {% elif total.target is not None %}
                 {{ total.target|amount }} {{ unit }}
                 {% if total.target_label %}<span class="readings__muted" title="{{ total.target_title }}">{{ total.target_label }}</span>{% endif %}
-                {% include "common/partials/_science_note.html" with note=total.gems.target compact=True %}
-                {% if total.target_note %}<span class="readings__note">{{ total.target_note }}</span>{% endif %}
+                {% if total.target_note %}
+                    <div class="readings__note">{{ total.target_note }}{% include "common/partials/_science_note.html" with note=total.gems.target compact=True %}</div>
+                {% else %}
+                    {% include "common/partials/_science_note.html" with note=total.gems.target compact=True %}
+                {% endif %}
             {% else %}
                 <span class="readings__muted">{% translate "no official value" %}</span>
-                <span class="readings__note">{{ total.no_target_reason }}</span>
+                <div class="readings__note">{{ total.no_target_reason }}{% include "common/partials/_science_note.html" with note=total.gems.target compact=True %}</div>
             {% endif %}
         </td>
         <td data-label="{% translate 'Upper limit' %}">
