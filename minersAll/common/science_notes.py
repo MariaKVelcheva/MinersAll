@@ -70,3 +70,90 @@ SCIENCE_NOTES = {
     },
 }
 
+
+# Gems in the day page's readings table: by nutrient code, then by cell, at
+# most one per cell. Each sits at the end of the line it explains: "eaten" on
+# the lower-bound line, "target" after the target, "limit" after the last limit.
+READING_CELLS = ("eaten", "target", "limit")
+
+READING_NOTES = {
+    "niacin": {
+        "eaten": {
+            "question": _("Why is niacin a lower bound?"),
+            "text": _(
+                "Your body also makes niacin from tryptophan, an amino acid in "
+                "protein: about 60 mg of tryptophan gives 1 mg of niacin. That is "
+                "why the target is in niacin equivalents (NE). Food tables list the "
+                "niacin in food but not this extra, so your real intake is higher "
+                "than shown."
+            ),
+            "source": _("EFSA, Dietary Reference Values for niacin"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/3759",
+        },
+        "limit": {
+            "question": _("Why two limits for niacin?"),
+            "text": _(
+                "Niacin comes in two forms that act differently in large doses. "
+                "Nicotinic acid widens blood vessels and causes flushing (hot, "
+                "red, itchy skin) at fairly low doses, so its limit is far lower. "
+                "Nicotinamide doesn't cause flushing. Both limits are about the "
+                "forms added to supplements, so each is compared with your "
+                "supplements of that form."
+            ),
+            "source": _("EFSA, Summary of Tolerable Upper Intake Levels"),
+            "url": "https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf",
+        },
+    },
+    "folate": {
+        "target": {
+            "question": _("Why does folic acid count extra?"),
+            "text": _(
+                "The target is in dietary folate equivalents (DFE). Folic acid, "
+                "the form in supplements and fortified foods, is absorbed better "
+                "than the folate in food, so each microgram counts as 1.7 µg DFE. "
+                "Miner's All uses the same factor for methylfolate in supplements."
+            ),
+            "source": _("EFSA, Dietary Reference Values for folate"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/3893",
+        },
+        "limit": {
+            "question": _("Why is the limit only on supplements?"),
+            "text": _(
+                "Large amounts of folic acid can hide a lack of vitamin B12: they "
+                "correct the anaemia it causes while nerve damage can go on "
+                "unnoticed. The limit covers folic acid and the methylfolate "
+                "salts allowed in supplements, not the folate naturally in food. "
+                "EFSA reviewed it in 2023 and kept it."
+            ),
+            "source": _("EFSA, Tolerable Upper Intake Level for folate"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/8353",
+        },
+    },
+    "magnesium": {
+        "limit": {
+            "question": _("Why doesn't food magnesium count?"),
+            "text": _(
+                "The limit protects against diarrhoea, caused by magnesium salts "
+                "such as magnesium oxide taken in supplements, water or fortified "
+                "foods. Magnesium naturally in food hasn't been linked to it, so "
+                "only your supplements are compared with the limit."
+            ),
+            "source": _("EFSA, Summary of Tolerable Upper Intake Levels"),
+            "url": "https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf",
+        },
+    },
+    "vitamin_a": {
+        "limit": {
+            "question": _("Why doesn't beta-carotene count?"),
+            "text": _(
+                "The limit is for preformed vitamin A (retinol), found in liver, "
+                "fish oils and supplements. EFSA based it on the risk of birth "
+                "defects, and it applies to all adults. Beta-carotene from plants "
+                "is turned into vitamin A only as needed, so it isn't counted; "
+                "EFSA advises taking it as a supplement only to meet vitamin A needs."
+            ),
+            "source": _("EFSA, Tolerable Upper Intake Level for vitamin A"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/8814",
+        },
+    },
+}

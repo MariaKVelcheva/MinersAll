@@ -1,7 +1,12 @@
 {% load i18n %}
+{% comment %}
+    A science gem. Pass `note` (question, text, source, url).
+    `compact=True` shows only the gem, for table cells: the question becomes a
+    tooltip and the first line of the opened note.
+{% endcomment %}
 {% if note %}
-    <details class="gem">
-        <summary class="gem__summary">
+    <details class="gem{% if compact %} gem--compact{% endif %}">
+        <summary class="gem__summary"{% if compact %} title="{{ note.question }}"{% endif %}>
             <span class="gem__stone" aria-hidden="true">
                 <svg class="gem__icon" viewBox="24 47 52 46" focusable="false">
                     <use href="#gem-small"/>
@@ -23,9 +28,11 @@
                     </svg>
                 </span>
             </span>
-            <span class="gem__question">{{ note.question }}</span>
+            <span class="gem__question{% if compact %} visually-hidden{% endif %}">{{ note.question }}</span>
         </summary>
         <div class="gem__body">
+            {# Screen readers already heard the question in the summary. #}
+            {% if compact %}<p class="gem__heading" aria-hidden="true">{{ note.question }}</p>{% endif %}
             <p class="gem__text">{{ note.text }}</p>
             <p class="gem__source">
                 {% translate "Source:" %}

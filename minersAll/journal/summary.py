@@ -243,7 +243,6 @@ class NutrientTotal:
 
     @property
     def range_status_label(self):
-        """How the share compares with the range, or why there is no share."""
         if self.intake_range is None or not self.logged:
             return ""
         status = self.range_status
@@ -306,6 +305,11 @@ class NutrientTotal:
     @property
     def target_note(self):
         return TARGET_NOTES.get(self.nutrient.code, "")
+
+    @property
+    def gems(self):
+        """Science notes for this row, by cell: {"eaten": note, "limit": note}."""
+        return READING_NOTES.get(self.nutrient.code, {})
 
     @property
     def no_limit_note(self):

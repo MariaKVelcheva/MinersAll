@@ -7,7 +7,8 @@ from django.urls import reverse, reverse_lazy
 
 from minersAll.accounts.models import HealthUser
 
-from minersAll.common.science_notes import SCIENCE_NOTES
+from minersAll.common.science_notes import READING_CELLS, READING_NOTES, SCIENCE_NOTES
+from minersAll.nutrients.models import Nutrient
 
 
 class HomeViewTests(TestCase):
@@ -61,6 +62,24 @@ class ScienceNotesTests(SimpleTestCase):
                 self.assertTrue(note["url"].startswith("https://"))
 
 
+class ReadingNotesTests(TestCase):
+
+    def test_every_reading_note_belongs_to_a_real_nutrient_and_cell(self):
+        codes = set(Nutrient.objects.values_list("code", flat=True))
+        for code, cells in READING_NOTES.items():
+            with self.subTest(code=code):
+                self.assertIn(code, codes)
+                self.assertLessEqual(set(cells), set(READING_CELLS))
+
+    def test_every_reading_note_is_complete_and_sourced(self):
+        for code, cells in READING_NOTES.items():
+            for cell, note in cells.items():
+                with self.subTest(code=code, cell=cell):
+                    for key in ("question", "text", "source", "url"):
+                        self.assertTrue(note.get(key), f"missing '{key}'")
+                    self.assertTrue(note["url"].startswith("https://"))
+
+
 class ScienceNotePartialTests(SimpleTestCase):
 
     template = "common/partials/_science_note.html"
@@ -86,4 +105,11 @@ class ScienceNotePartialTests(SimpleTestCase):
     def test_missing_note_renders_nothing(self):
         html = render_to_string(self.template, {"note": None})
         self.assertEqual(html.strip(), "")
+
+    def test_compact_gem_hides_the_question_until_opened(self):
+        html = render_to_string(self.template, {"note": self.note, "compact": True})
+        self.assertIn('<details class="gem gem--compact">', html)
+        self.assertIn('title="Why ask?"', html)
+        self.assertIn('<span class="gem__question visually-hidden">Why ask?</span>', html)
+        self.assertIn('<p class="gem__heading" aria-hidden="true">Why ask?</p>', html)
 

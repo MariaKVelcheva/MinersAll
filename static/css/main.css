@@ -1354,11 +1354,18 @@ input[type="search"] {
     z-index: 2;
     top: calc(50% - 30px);
     left: calc(50% - 30px);
+    display: none;  /* takes no room until it plays, so it can't widen the page */
     width: 112.5px;
     height: 67.5px;
-    visibility: hidden;
     opacity: 0;
     pointer-events: none;
+}
+
+/* Near the right edge of the screen, the pick swings in from the left:
+   the stage is mirrored around the gem's centre (30px in, 30px down). */
+.gem--flipped .gem__stage {
+    transform: scaleX(-1);
+    transform-origin: 30px 30px;
 }
 
 .gem__stage svg {
@@ -1381,7 +1388,7 @@ input[type="search"] {
 }
 
 .gem--knocking .gem__stage {
-    visibility: visible;
+    display: block;
     animation: gem-stage 700ms linear forwards;
 }
 
@@ -1505,3 +1512,27 @@ input[type="search"] {
     }
 }
 
+
+
+/* Compact gems: only the gem shows, at the end of the line it explains
+   (readings table). The question is the first line of the opened note. */
+.gem--compact {
+    display: inline;
+    margin-left: 0.3rem;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+}
+
+.gem--compact > .gem__summary {
+    vertical-align: -3px;
+}
+
+.gem--compact .gem__body {
+    margin: 0.4rem 0 0.2rem;
+}
+
+.gem__heading {
+    margin: 0 0 0.35rem;
+    color: var(--chalk);
+    font-weight: 500;
+}

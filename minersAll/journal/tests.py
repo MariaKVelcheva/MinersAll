@@ -453,6 +453,16 @@ class JournalViewTests(TestCase):
         self.client.post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "100"})
         self.assertContains(self.client.get(reverse("journal")), note)
 
+    def test_readings_have_gems_beside_the_lines_they_explain(self):
+        response = self.client.get(reverse("journal"))
+        self.assertContains(response, "Why two limits for niacin?")
+        self.assertContains(response, "Why does folic acid count extra?")
+        self.assertContains(response, "Why doesn&#x27;t beta-carotene count?")
+        # The lower-bound gem appears with the lower-bound line, once something is logged.
+        self.assertNotContains(response, "Why is niacin a lower bound?")
+        self.client.post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "100"})
+        self.assertContains(self.client.get(reverse("journal")), "Why is niacin a lower bound?")
+
     def test_readings_say_why_a_limit_is_missing(self):
         response = self.client.get(reverse("journal"))
         self.assertContains(response, "no adverse effects defined")
