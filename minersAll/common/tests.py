@@ -1,6 +1,7 @@
 from datetime import date
 
 from django.core.exceptions import FieldDoesNotExist
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse, reverse_lazy
 
@@ -36,6 +37,11 @@ class HomeViewTests(TestCase):
         response = self.client.get(self.url)
         self.assertNotContains(response, "Complete your profile")
 
+    def test_gem_drawings_are_in_the_page_once(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'id="gem-full"', count=1)
+        self.assertContains(response, 'id="gem-pick"', count=1)
+
 
 class ScienceNotesTests(SimpleTestCase):
 
@@ -53,4 +59,31 @@ class ScienceNotesTests(SimpleTestCase):
                 for key in ("question", "text", "source", "url"):
                     self.assertTrue(note.get(key), f"missing '{key}'")
                 self.assertTrue(note["url"].startswith("https://"))
+
+
+class ScienceNotePartialTests(SimpleTestCase):
+
+    template = "common/partials/_science_note.html"
+    note = {
+        "question": "Why ask?",
+        "text": "Because the tables differ.",
+        "source": "EFSA",
+        "url": "https://www.efsa.europa.eu/",
+    }
+
+    def test_note_renders_as_a_gem_with_its_source(self):
+        html = render_to_string(self.template, {"note": self.note})
+        self.assertIn('<details class="gem">', html)
+        self.assertIn("Why ask?", html)
+        self.assertIn("Because the tables differ.", html)
+        self.assertIn('href="https://www.efsa.europa.eu/"', html)
+
+    def test_gem_uses_the_shared_drawings(self):
+        html = render_to_string(self.template, {"note": self.note})
+        self.assertIn('href="#gem-small"', html)
+        self.assertIn('href="#gem-pick"', html)
+
+    def test_missing_note_renders_nothing(self):
+        html = render_to_string(self.template, {"note": None})
+        self.assertEqual(html.strip(), "")
 

@@ -2,8 +2,28 @@
 {% if note %}
     <details class="gem">
         <summary class="gem__summary">
-            <span class="gem__icon" aria-hidden="true">◆</span>
-            {{ note.question }}
+            <span class="gem__stone" aria-hidden="true">
+                <svg class="gem__icon" viewBox="24 47 52 46" focusable="false">
+                    <use href="#gem-small"/>
+                    <use class="gem__crack" href="#gem-crack"/>
+                </svg>
+                {# Only seen while gems.js plays the knock; hidden again once the note is open. #}
+                <span class="gem__stage">
+                    <svg viewBox="0 0 150 90" focusable="false">
+                        <g transform="translate(-10 -30)">
+                            <g class="gem__rock">
+                                <g class="gem__half gem__half--left"><use href="#gem-full" clip-path="url(#gem-clip-left)"/></g>
+                                <g class="gem__half gem__half--right"><use href="#gem-full" clip-path="url(#gem-clip-right)"/></g>
+                                <use class="gem__stage-crack" href="#gem-crack"/>
+                            </g>
+                            <g transform="translate(143 108) rotate(-35.4)">
+                                <g class="gem__pick"><use href="#gem-pick"/></g>
+                            </g>
+                        </g>
+                    </svg>
+                </span>
+            </span>
+            <span class="gem__question">{{ note.question }}</span>
         </summary>
         <div class="gem__body">
             <p class="gem__text">{{ note.text }}</p>
@@ -14,3 +34,4 @@
         </div>
     </details>
 {% endif %}
+

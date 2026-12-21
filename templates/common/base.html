@@ -12,8 +12,10 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
     <script src="{% static 'js/htmx.min.js' %}" defer></script>
+    <script src="{% static 'js/gems.js' %}" defer></script>
 </head>
 <body>
+    {% include "common/partials/_gem_defs.html" %}
     <header class="site-header">
         <a class="logo" href="{% url 'home' %}" aria-label="{% translate 'Miner’s All home' %}">
             <span class="tile tile--logo" aria-hidden="true">

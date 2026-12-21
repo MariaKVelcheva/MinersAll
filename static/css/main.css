@@ -1268,3 +1268,240 @@ input[type="search"] {
         flex-wrap: wrap;
     }
 }
+
+
+
+
+/* ==========================================================================
+   Science gems
+   A small blue gem opens a sourced note. With JavaScript and motion allowed,
+   a rock pick knocks it open first (gems.js adds .gem--knocking for 700 ms).
+   Blue is used for gems only, so it always means "there is a note here".
+   ========================================================================== */
+
+:root {
+    --sapphire: #4aa3ef;
+    --sapphire-wash: rgba(74, 163, 239, 0.08);
+}
+
+/* The shared drawings: present in the page, never seen themselves. */
+.gem-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+.gem {
+    font-size: 0.875rem;
+}
+
+.gem__summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius);
+    color: var(--chalk-muted);
+    cursor: pointer;
+    list-style: none;
+}
+
+.gem__summary::-webkit-details-marker {
+    display: none;
+}
+
+.gem__summary:hover,
+.gem[open] > .gem__summary {
+    color: var(--chalk);
+}
+
+.gem__summary:focus-visible {
+    outline: 2px solid var(--sapphire);
+    outline-offset: 3px;
+}
+
+.gem__stone {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    width: 18px;
+    height: 16px;
+}
+
+.gem__icon {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transition: transform 0.15s ease-out;
+}
+
+.gem__summary:hover .gem__icon {
+    transform: scale(1.12);
+}
+
+/* An opened gem stays cracked. */
+.gem__crack {
+    opacity: 0;
+}
+
+.gem[open] .gem__crack {
+    opacity: 1;
+}
+
+/* The knock plays on a larger stage centred on the small gem. */
+.gem__stage {
+    position: absolute;
+    z-index: 2;
+    top: calc(50% - 30px);
+    left: calc(50% - 30px);
+    width: 112.5px;
+    height: 67.5px;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.gem__stage svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.gem--knocking .gem__icon {
+    visibility: hidden;
+}
+
+/* The pick swings over the question, so the text steps back meanwhile. */
+.gem__question {
+    transition: opacity 0.15s;
+}
+
+.gem--knocking .gem__question {
+    opacity: 0.3;
+}
+
+.gem--knocking .gem__stage {
+    visibility: visible;
+    animation: gem-stage 700ms linear forwards;
+}
+
+/* The pick swings around its grip (0,0 in its own drawing). */
+.gem__pick {
+    transform: rotate(30deg);
+    transform-box: view-box;
+    transform-origin: 0 0;
+}
+
+.gem--knocking .gem__pick {
+    animation: gem-swing 620ms forwards;
+}
+
+.gem--knocking .gem__rock {
+    animation: gem-shake 700ms linear forwards;
+}
+
+.gem__stage-crack {
+    opacity: 0;
+}
+
+.gem--knocking .gem__stage-crack {
+    animation: gem-crack 700ms linear forwards;
+}
+
+.gem__half {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.gem--knocking .gem__half--left {
+    animation: gem-split-left 700ms ease-out forwards;
+}
+
+.gem--knocking .gem__half--right {
+    animation: gem-split-right 700ms ease-out forwards;
+}
+
+.gem__body {
+    margin-top: 0.6rem;
+    padding: 0.75rem 1rem;
+    border-left: 2px solid var(--sapphire);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--sapphire-wash);
+}
+
+.gem[open] .gem__body {
+    animation: gem-unfold 0.3s ease-out;
+}
+
+.gem__text {
+    margin: 0 0 0.4rem;
+    color: var(--chalk-muted);
+    line-height: 1.6;
+}
+
+.gem__source {
+    margin: 0;
+    color: var(--chalk-faint);
+    font-size: 0.8rem;
+}
+
+.gem__source a {
+    color: var(--sapphire);
+}
+
+/* Two knocks: at 170 ms and 440 ms. */
+@keyframes gem-swing {
+    0%   { transform: rotate(30deg); animation-timing-function: ease-in; }
+    27%  { transform: rotate(-1deg); animation-timing-function: ease-out; }
+    47%  { transform: rotate(22deg); animation-timing-function: ease-in; }
+    71%  { transform: rotate(-1deg); animation-timing-function: ease-out; }
+    100% { transform: rotate(30deg); }
+}
+
+@keyframes gem-shake {
+    0%, 22%, 29%, 60%, 67%, 100% { transform: translateX(0); }
+    24%, 62% { transform: translateX(-1.5px); }
+    27%, 65% { transform: translateX(1.5px); }
+}
+
+@keyframes gem-crack {
+    0%, 62% { opacity: 0; }
+    63%, 100% { opacity: 1; }
+}
+
+@keyframes gem-split-left {
+    0%, 66% { transform: none; }
+    90%, 100% { transform: translate(-4px, 2px) rotate(-7deg); }
+}
+
+@keyframes gem-split-right {
+    0%, 66% { transform: none; }
+    90%, 100% { transform: translate(4px, 2px) rotate(7deg); }
+}
+
+@keyframes gem-stage {
+    0%   { opacity: 0; }
+    8%   { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes gem-unfold {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gem__icon {
+        transition: none;
+    }
+
+    .gem__summary:hover .gem__icon {
+        transform: none;
+    }
+
+    .gem[open] .gem__body {
+        animation: none;
+    }
+}
+
