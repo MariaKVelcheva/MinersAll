@@ -61,12 +61,18 @@
         </tbody>
     </table>
 
+    <div class="gem-notes">
+        {% include "common/partials/_science_note.html" with note=summary_notes.targets %}
+        {% include "common/partials/_science_note.html" with note=summary_notes.safe_level %}
+    </div>
+
     {% if energy %}
         <div class="specimen-note energy-note">
             <p class="specimen-note__tag">{% translate "Energy need used for B1, B3 and fibre under 18" %}</p>
             <p class="specimen-note__text">
                 {{ energy.total|amount }} MJ = {{ energy.base|amount }} MJ {% translate "from EFSA for your age, sex and activity" %}{% if energy.condition %} + {{ energy.condition|amount }} MJ ({{ energy.condition_name|lower }}){% endif %}{% if energy.personal %} + {{ energy.personal|amount }} MJ {% translate "you added" %}{% endif %}
             </p>
+            {% include "common/partials/_science_note.html" with note=summary_notes.energy_need %}
         </div>
     {% endif %}
 
@@ -92,6 +98,10 @@
             {% if energy_eaten.missing_data %}<span class="readings__flag" title="{% translate 'Includes foods without data' %}">†</span>{% endif %}
         </p>
     {% endif %}
+
+    <div class="gem-notes">
+        {% include "common/partials/_science_note.html" with note=summary_notes.macro_shares %}
+    </div>
 
     {% if any_below_detection or any_missing_data or any_lower_bound or any_no_limit %}
         <ul class="footnotes">

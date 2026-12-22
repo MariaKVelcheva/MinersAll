@@ -1536,3 +1536,44 @@ input[type="search"] {
     color: var(--chalk);
     font-weight: 500;
 }
+
+
+/* Fixed column widths: an opened gem wraps inside its own cell instead of
+   widening the column and shifting the whole table. (On phones each row is
+   already a stack of blocks, so this only applies to wider screens.) */
+@media (min-width: 601px) {
+    .readings {
+        table-layout: fixed;
+    }
+
+    .readings thead th:nth-child(1) {
+        width: 19%;
+    }
+
+    .readings thead th:nth-child(2) {
+        width: 27%;
+    }
+
+    .readings thead th:nth-child(3) {
+        width: 22%;
+    }
+
+    .readings thead th:nth-child(4) {
+        width: 32%;
+    }
+}
+
+
+/* Gems below the tables: one gem per term used in many rows. */
+.gem-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 48rem;
+    margin-top: 1rem;
+}
+
+.specimen-note .gem {
+    margin-top: 0.6rem;
+}
+

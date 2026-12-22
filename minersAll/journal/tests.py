@@ -469,6 +469,17 @@ class JournalViewTests(TestCase):
         self.client.post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "100"})
         self.assertContains(self.client.get(reverse("journal")), "Why is niacin a lower bound?")
 
+    def test_terms_used_in_many_rows_get_one_gem_below_the_tables(self):
+        response = self.client.get(reverse("journal"))
+        for question in (
+            "What do PRI, AI and RI mean?",
+            "What is a safe level of intake?",
+            "Why do some targets follow your energy need?",
+            "Why don&#x27;t the shares add up to 100%?",
+        ):
+            with self.subTest(question=question):
+                self.assertContains(response, question, count=1)
+
     def test_readings_say_why_a_limit_is_missing(self):
         response = self.client.get(reverse("journal"))
         self.assertContains(response, "no adverse effects defined")

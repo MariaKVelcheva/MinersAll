@@ -226,3 +226,61 @@ READING_NOTES = {
         },
     },
 }
+
+
+# Gems below the day page's tables: they explain a term or a number that
+# appears in many rows, so each is shown once instead of on every row.
+SUMMARY_NOTES = {
+    "targets": {
+        "question": _("What do PRI, AI and RI mean?"),
+        "text": _(
+            "A PRI (population reference intake) is the amount that meets the "
+            "needs of almost all healthy people. When the data are too thin for "
+            "that, EFSA sets an AI (adequate intake) instead: an amount healthy "
+            "people are seen to eat without signs of lacking anything. An AI is "
+            "an informed estimate, so falling a little short of one says less "
+            "than falling short of a PRI. An RI (reference intake range) is a "
+            "range of shares of energy, used for carbohydrates and fat."
+        ),
+        "source": _("EFSA, Dietary Reference Values for nutrients: summary report"),
+        "url": "https://www.efsa.europa.eu/en/supporting/pub/e15121",
+    },
+    "safe_level": {
+        "question": _("What is a safe level of intake?"),
+        "text": _(
+            "A UL marks the intake above which the risk of harm starts to rise. "
+            "When the data are too thin to find that point, EFSA sets a safe "
+            "level of intake instead: an amount it is confident does no harm. "
+            "Going above a safe level doesn't necessarily mean a risk, but nobody "
+            "can say where the risk begins. Iron and manganese have safe levels."
+        ),
+        "source": _("EFSA, Tolerable upper intake level for iron"),
+        "url": "https://www.efsa.europa.eu/en/efsajournal/pub/8819",
+    },
+    "energy_need": {
+        "question": _("Why do some targets follow your energy need?"),
+        "text": _(
+            "Thiamin (B1) and niacin (B3) work in turning food into energy, so "
+            "EFSA sets their targets per megajoule (MJ) of energy you need: "
+            "0.1 mg of thiamin and 1.6 mg of niacin per MJ. The more active you "
+            "are, the higher they go. For teenagers, fibre works the same way, "
+            "at 2 g per MJ."
+        ),
+        "source": _("EFSA, Dietary Reference Values for nutrients: summary report"),
+        "url": "https://www.efsa.europa.eu/en/supporting/pub/e15121",
+    },
+    "macro_shares": {
+        "question": _("Why don't the shares add up to 100%?"),
+        "text": _(
+            "Only carbohydrates and fat show a share of energy, because EFSA's "
+            "advice for them is a range of shares. Protein's target is in grams, "
+            "based on body weight. The rest of your energy comes from protein, "
+            "fibre and, if you drink it, alcohol. Energy is counted with the EU "
+            "labelling factors: 17 kJ per gram of carbohydrate or protein, 37 for "
+            "fat, 8 for fibre and 29 for alcohol."
+        ),
+        "source": _("EU Regulation 1169/2011 on food information, Annex XIV"),
+        "url": "https://eur-lex.europa.eu/eli/reg/2011/1169/oj",
+    },
+}
+

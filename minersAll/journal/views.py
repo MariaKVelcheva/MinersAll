@@ -11,6 +11,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
+from minersAll.common.science_notes import SUMMARY_NOTES
 from minersAll.journal.forms import FoodLogForm, SupplementLogForm
 from minersAll.journal.models import FoodLog
 from minersAll.journal.periodic import periodic_table
@@ -58,6 +59,7 @@ def day_context(user, day):
         "supplement_form": SupplementLogForm(user=user),
         "can_repeat_supplements": SupplementLog.objects.filter(user=user, taken_on=day - timedelta(days=1)).exists(),
         "any_no_limit": any(not total.limits for total in elements + macros),
+        "summary_notes": SUMMARY_NOTES,
     }
 
 

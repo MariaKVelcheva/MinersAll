@@ -7,7 +7,7 @@ from django.urls import reverse, reverse_lazy
 
 from minersAll.accounts.models import HealthUser
 
-from minersAll.common.science_notes import READING_CELLS, READING_NOTES, SCIENCE_NOTES
+from minersAll.common.science_notes import READING_CELLS, READING_NOTES, SCIENCE_NOTES, SUMMARY_NOTES
 from minersAll.nutrients.models import Nutrient
 
 
@@ -78,6 +78,16 @@ class ReadingNotesTests(TestCase):
                     for key in ("question", "text", "source", "url"):
                         self.assertTrue(note.get(key), f"missing '{key}'")
                     self.assertTrue(note["url"].startswith("https://"))
+
+
+class SummaryNotesTests(SimpleTestCase):
+
+    def test_every_summary_note_is_complete_and_sourced(self):
+        for slot, note in SUMMARY_NOTES.items():
+            with self.subTest(slot=slot):
+                for key in ("question", "text", "source", "url"):
+                    self.assertTrue(note.get(key), f"missing '{key}'")
+                self.assertTrue(note["url"].startswith("https://"))
 
 
 class ScienceNotePartialTests(SimpleTestCase):
