@@ -1577,3 +1577,34 @@ input[type="search"] {
     margin-top: 0.6rem;
 }
 
+
+
+/* Gems opened before (remembered by gems.js): cracked and a little quieter,
+   so the bright ones are the notes not read yet. */
+.gem--opened .gem__crack {
+    opacity: 1;
+}
+
+.gem--opened:not([open]) .gem__icon {
+    opacity: 0.55;
+}
+
+.gem--opened:not([open]) .gem__summary:hover .gem__icon {
+    opacity: 1;
+}
+
+
+
+/* "About the numbers" page. */
+.about-section {
+    margin-top: 2rem;
+}
+
+.about-section .gem-notes {
+    margin-top: 0;
+}
+
+.gem-notes__more {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+}

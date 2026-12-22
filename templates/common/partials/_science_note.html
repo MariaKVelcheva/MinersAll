@@ -5,7 +5,7 @@
     tooltip and the first line of the opened note.
 {% endcomment %}
 {% if note %}
-    <details class="gem{% if compact %} gem--compact{% endif %}">
+        <details class="gem{% if compact %} gem--compact{% endif %}" data-gem-id="{{ note.id }}">
         <summary class="gem__summary"{% if compact %} title="{{ note.question }}"{% endif %}>
             <span class="gem__stone" aria-hidden="true">
                 <svg class="gem__icon" viewBox="24 47 52 46" focusable="false">

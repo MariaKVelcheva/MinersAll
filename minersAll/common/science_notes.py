@@ -284,3 +284,132 @@ SUMMARY_NOTES = {
     },
 }
 
+# The "About the numbers" page: background that explains no single row, in
+# sections. Each section is (title, {slot: note}).
+ABOUT_SECTIONS = [
+    (_("The food data"), {
+        "crude_protein": {
+            "question": _("Why crude protein (N × 6.25)?"),
+            "text": _(
+                "Labs don't measure protein directly: they measure nitrogen and "
+                "multiply it by a factor. CIQUAL gives two values. One uses a "
+                "factor for each food group (6.38 for dairy, for example); the "
+                "other uses 6.25 for every food, as EU food labels do. Miner's All "
+                "uses the 6.25 value, so its protein matches what packaging says."
+            ),
+            "source": _("ANSES, CIQUAL food composition table documentation"),
+            "url": "https://zenodo.org/records/4770202",
+        },
+        "biotin": {
+            "question": _("Why is there no biotin tile?"),
+            "text": _(
+                "Biotin (vitamin B7, called B8 in France) has an EFSA target: "
+                "40 µg a day for adults. But CIQUAL doesn't measure biotin, so "
+                "Miner's All has nothing to count it from, and a tile that stays "
+                "empty forever would only mislead. EFSA notes that a lack of "
+                "biotin from the diet is rare."
+            ),
+            "source": _("EFSA, Dietary Reference Values for biotin"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/3580",
+        },
+        "chloride": {
+            "question": _("Why is chlorine greyed out?"),
+            "text": _(
+                "Chloride, the form of chlorine in food, comes mostly from salt: "
+                "sodium chloride. EFSA's value for it (3.1 g a day for adults) is "
+                "simply the chloride that comes with its 2 g of sodium. Tracking "
+                "sodium already covers it, so Cl stays a grey tile."
+            ),
+            "source": _("EFSA, Dietary Reference Values for chloride"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/5779",
+        },
+    }),
+    (_("Your targets"), {
+        "protein_weight": {
+            "question": _("Why does the protein target change at 60?"),
+            "text": _(
+                "EFSA's protein target is the same for every adult per kilo of "
+                "body weight: 0.83 g per kg a day. Miner's All doesn't ask for "
+                "your weight, so it turns this into grams with EFSA's reference "
+                "body weights, which differ by age group and sex. That is why the "
+                "target for women rises a little from 60 and the one for men dips."
+            ),
+            "source": _("EFSA, Dietary Reference Values for protein"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/2557",
+        },
+        "phosphorus_teens": {
+            "question": _("Why do teenagers need more phosphorus?"),
+            "text": _(
+                "EFSA derives phosphorus from calcium, using the ratio of the two "
+                "minerals in the body, where bone holds most of both. Teenagers "
+                "need more calcium while they grow, so they need more phosphorus "
+                "too: 640 mg a day from 11 to 17, against 550 mg for adults, "
+                "including during pregnancy and breastfeeding."
+            ),
+            "source": _("EFSA, Dietary Reference Values for phosphorus"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/4185",
+        },
+        "b12_animal_foods": {
+            "question": _("Why is vitamin B12 hard to get without animal foods?"),
+            "text": _(
+                "Vitamin B12 is found naturally in animal foods: meat, fish, eggs "
+                "and dairy. Plant foods aren't a reliable source, so people who "
+                "eat no animal foods need fortified foods or a supplement. EFSA's "
+                "adequate intake is 4 µg a day for adults, a little more during "
+                "pregnancy and breastfeeding."
+            ),
+            "source": _("EFSA, Dietary Reference Values for cobalamin (vitamin B12)"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/4150",
+        },
+        "pregnancy_energy": {
+            "question": _("Why does pregnancy use the third-trimester value?"),
+            "text": _(
+                "EFSA adds 0.29, 1.1 and 2.1 MJ a day of energy in the first, "
+                "second and third trimesters. Miner's All doesn't ask which "
+                "trimester you are in, so it uses 2.1 MJ throughout: for a target, "
+                "a little too high is safer than too low. Protein follows the "
+                "same rule. For breastfeeding, EFSA's extra 2.1 MJ is for "
+                "exclusive breastfeeding in the first six months; mixed feeding "
+                "needs less."
+            ),
+            "source": _("EFSA, Dietary Reference Values for energy"),
+            "url": "https://www.efsa.europa.eu/en/efsajournal/pub/3005",
+        },
+    }),
+    (_("Where the numbers come from"), {
+        "efsa_updates": {
+            "question": _("Why might these numbers change?"),
+            "text": _(
+                "Many upper limits date from the early 2000s. Since 2022, EFSA has "
+                "been re-checking them with a new method. Some stayed the same "
+                "(vitamin D, folic acid, vitamin A); one fell sharply (vitamin B6, "
+                "from 25 to 12 mg a day for adults); and for iron and manganese, "
+                "EFSA could only set safe levels. Miner's All follows EFSA's latest "
+                "overview, so its numbers change when EFSA's do."
+            ),
+            "source": _("EFSA, Summary of Tolerable Upper Intake Levels"),
+            "url": "https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf",
+        },
+    }),
+]
+
+# Every gem gets a stable id, so the browser can remember which ones were
+# opened (static/js/gems.js). Built from the dictionary keys, never from the
+# text, so rewording or translating a note doesn't "unread" it.
+for field, note in SCIENCE_NOTES.items():
+    note["id"] = f"profile-{field}"
+
+for code, cells in READING_NOTES.items():
+    for cell, note in cells.items():
+        note["id"] = f"{code}-{cell}"
+
+for slot, note in SUMMARY_NOTES.items():
+    note["id"] = f"summary-{slot}"
+
+
+for _title, notes in ABOUT_SECTIONS:
+    for slot, note in notes.items():
+        note["id"] = f"about-{slot}"
+
+
+

@@ -1,0 +1,27 @@
+{% extends "common/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "About the numbers" %}{% endblock %}
+
+{% block content %}
+    {% translate "Numbers" as page_name %}
+    {% translate "Scandium" as element_name %}
+    {% include "common/partials/_page_tile.html" with number=21 symbol="Sc" name=page_name element=element_name %}
+
+    <h1 class="page-title">{% translate "About the numbers" %}</h1>
+    <p class="page-intro">
+        {% translate "Background on where Miner’s All’s numbers come from: the food data, your targets and the limits. Notes about a single line of your day sit next to that line instead." %}
+    </p>
+
+    {% for title, notes in sections %}
+        <section class="about-section">
+            <h2 class="section-title">{{ title }}</h2>
+            <div class="gem-notes">
+                {% for note in notes.values %}
+                    {% include "common/partials/_science_note.html" with note=note %}
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+{% endblock %}
+

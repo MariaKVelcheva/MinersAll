@@ -478,6 +478,7 @@ class JournalViewTests(TestCase):
             "Why don&#x27;t the shares add up to 100%?",
         ):
             with self.subTest(question=question):
+                self.assertContains(response, reverse("about_numbers"))
                 self.assertContains(response, question, count=1)
 
     def test_readings_say_why_a_limit_is_missing(self):

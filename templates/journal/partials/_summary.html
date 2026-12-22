@@ -101,6 +101,7 @@
 
     <div class="gem-notes">
         {% include "common/partials/_science_note.html" with note=summary_notes.macro_shares %}
+        <p class="gem-notes__more"><a href="{% url 'about_numbers' %}">{% translate "More about the numbers" %} →</a></p>
     </div>
 
     {% if any_below_detection or any_missing_data or any_lower_bound or any_no_limit %}

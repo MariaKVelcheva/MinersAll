@@ -7,7 +7,7 @@ from django.urls import reverse, reverse_lazy
 
 from minersAll.accounts.models import HealthUser
 
-from minersAll.common.science_notes import READING_CELLS, READING_NOTES, SCIENCE_NOTES, SUMMARY_NOTES
+from minersAll.common.science_notes import READING_CELLS, READING_NOTES, SCIENCE_NOTES, SUMMARY_NOTES, ABOUT_SECTIONS
 from minersAll.nutrients.models import Nutrient
 
 
@@ -88,12 +88,52 @@ class SummaryNotesTests(SimpleTestCase):
                 for key in ("question", "text", "source", "url"):
                     self.assertTrue(note.get(key), f"missing '{key}'")
                 self.assertTrue(note["url"].startswith("https://"))
+                
+                
+class AboutNumbersTests(TestCase):
+
+    url = reverse_lazy("about_numbers")
+
+    def test_page_is_open_to_visitors_and_shows_every_note(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        for _title, notes in ABOUT_SECTIONS:
+            for slot, note in notes.items():
+                with self.subTest(slot=slot):
+                    self.assertContains(response, note["question"])
+
+    def test_every_about_note_is_complete_and_sourced(self):
+        for _title, notes in ABOUT_SECTIONS:
+            for slot, note in notes.items():
+                with self.subTest(slot=slot):
+                    for key in ("question", "text", "source", "url"):
+                        self.assertTrue(note.get(key), f"missing '{key}'")
+                    self.assertTrue(note["url"].startswith("https://"))
+
+    def test_every_page_links_to_it_in_the_footer(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, f'href="{self.url}"')
+
+
+class GemIdTests(SimpleTestCase):
+
+    def test_every_gem_has_its_own_id(self):
+        notes = list(SCIENCE_NOTES.values()) + list(SUMMARY_NOTES.values())
+        notes += [note for cells in READING_NOTES.values() for note in cells.values()]
+        notes += [note for _title, section in ABOUT_SECTIONS for note in section.values()]
+        ids = [note["id"] for note in notes]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_ids_come_from_keys_not_text(self):
+        self.assertEqual(READING_NOTES["niacin"]["limit"]["id"], "niacin-limit")
+        self.assertEqual(SUMMARY_NOTES["targets"]["id"], "summary-targets")
 
 
 class ScienceNotePartialTests(SimpleTestCase):
 
     template = "common/partials/_science_note.html"
     note = {
+        "id": "test-why",
         "question": "Why ask?",
         "text": "Because the tables differ.",
         "source": "EFSA",
@@ -102,7 +142,7 @@ class ScienceNotePartialTests(SimpleTestCase):
 
     def test_note_renders_as_a_gem_with_its_source(self):
         html = render_to_string(self.template, {"note": self.note})
-        self.assertIn('<details class="gem">', html)
+        self.assertIn('<details class="gem" data-gem-id="test-why">', html)
         self.assertIn("Why ask?", html)
         self.assertIn("Because the tables differ.", html)
         self.assertIn('href="https://www.efsa.europa.eu/"', html)
@@ -118,8 +158,7 @@ class ScienceNotePartialTests(SimpleTestCase):
 
     def test_compact_gem_hides_the_question_until_opened(self):
         html = render_to_string(self.template, {"note": self.note, "compact": True})
-        self.assertIn('<details class="gem gem--compact">', html)
+        self.assertIn('<details class="gem gem--compact" data-gem-id="test-why">', html)
         self.assertIn('title="Why ask?"', html)
         self.assertIn('<span class="gem__question visually-hidden">Why ask?</span>', html)
         self.assertIn('<p class="gem__heading" aria-hidden="true">Why ask?</p>', html)
-
