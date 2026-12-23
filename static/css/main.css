@@ -1608,3 +1608,19 @@ input[type="search"] {
     margin: 0.25rem 0 0;
     font-size: 0.875rem;
 }
+
+
+
+/* Vitamins in two groups, side by side when there's room; the gem below
+   explains the split. */
+.vitamin-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem 2.5rem;
+}
+
+.vitamin-groups__gem {
+    flex-basis: 100%;
+}
+

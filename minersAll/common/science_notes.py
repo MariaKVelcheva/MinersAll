@@ -269,6 +269,21 @@ SUMMARY_NOTES = {
         "source": _("EFSA, Dietary Reference Values for nutrients: summary report"),
         "url": "https://www.efsa.europa.eu/en/supporting/pub/e15121",
     },
+
+    "solubility": {
+        "question": _("Why are the vitamins in two groups?"),
+        "text": _(
+            "Vitamins A, D, E and K dissolve in fat. The body stores them in the "
+            "liver and fatty tissue and absorbs them better from a meal with some "
+            "fat in it. Because they build up, too much vitamin A or D from "
+            "supplements can do harm. The B vitamins and vitamin C dissolve in "
+            "water: most aren't stored, and what the body doesn't use leaves in "
+            "urine, so a regular intake matters more. Vitamin B12 is the "
+            "exception: the liver keeps a store of it for years."
+        ),
+        "source": _("MSD Manual, Overview of vitamins"),
+        "url": "https://www.msdmanuals.com/home/disorders-of-nutrition/vitamins/overview-of-vitamins",
+    },
     "macro_shares": {
         "question": _("Why don't the shares add up to 100%?"),
         "text": _(

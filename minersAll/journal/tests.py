@@ -469,6 +469,14 @@ class JournalViewTests(TestCase):
         self.client.post(reverse("journal_add", args=[TODAY]), {"food": self.lentils.pk, "grams": "100"})
         self.assertContains(self.client.get(reverse("journal")), "Why is niacin a lower bound?")
 
+    def test_vitamins_are_grouped_by_solubility(self):
+        response = self.client.get(reverse("journal"))
+        water = [total.nutrient.symbol for total in response.context["water_vitamins"]]
+        fat = [total.nutrient.symbol for total in response.context["fat_vitamins"]]
+        self.assertEqual(water, ["B1", "B2", "B3", "B5", "B6", "B9", "B12", "C"])
+        self.assertEqual(fat, ["A", "D", "E", "K"])
+        self.assertContains(response, "Why are the vitamins in two groups?", count=1)
+
     def test_terms_used_in_many_rows_get_one_gem_below_the_tables(self):
         response = self.client.get(reverse("journal"))
         for question in (

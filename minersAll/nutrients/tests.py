@@ -714,3 +714,20 @@ class NutrientFormTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             NutrientForm.objects.create(nutrient=folate, code="test_form", name="Test", factor=0, source=source)
 
+
+class SolubilityTests(TestCase):
+
+    def test_vitamins_a_d_e_and_k_are_fat_soluble(self):
+        fat = set(Nutrient.objects.filter(kind=Nutrient.Kind.VITAMIN).filter(
+            code__in=Nutrient.FAT_SOLUBLE).values_list("symbol", flat=True))
+        self.assertEqual(fat, {"A", "D", "E", "K", "Ret"})
+
+    def test_every_fat_soluble_code_is_a_real_vitamin(self):
+        codes = set(Nutrient.objects.filter(kind=Nutrient.Kind.VITAMIN).values_list("code", flat=True))
+        self.assertLessEqual(Nutrient.FAT_SOLUBLE, codes)
+
+    def test_b_vitamins_and_c_are_water_soluble(self):
+        for code in ("thiamin", "folate", "vitamin_b12", "vitamin_c"):
+            with self.subTest(code=code):
+                self.assertFalse(Nutrient.objects.get(code=code).is_fat_soluble)
+

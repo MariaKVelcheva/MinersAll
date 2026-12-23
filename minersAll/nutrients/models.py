@@ -8,7 +8,6 @@ from minersAll.accounts.models import Sex
 from minersAll.nutrients.querysets import (PopulationQuerySet, ConditionalQuerySet,
                                            RequirementQuerySet, UpperLimitQuerySet, EnergyQuerySet)
 
-
 class Source(models.Model):
     title = models.CharField(_("title"), max_length=255)
     year = models.PositiveSmallIntegerField(_("year"))
@@ -85,6 +84,10 @@ class Nutrient(models.Model):
         ),
     )
 
+    # Vitamins that dissolve in fat (retinol is part of vitamin A). Every other
+    # vitamin dissolves in water. A fixed fact of chemistry, so not a field.
+    FAT_SOLUBLE = frozenset({"vitamin_a", "retinol", "vitamin_d", "vitamin_e", "vitamin_k"})
+
     class Meta:
         ordering = ["kind", "display_order", "name"]
         verbose_name = _("nutrient")
@@ -101,6 +104,10 @@ class Nutrient(models.Model):
     @property
     def base_unit(self):
         return self.BASE_UNITS[self.unit]
+
+    @property
+    def is_fat_soluble(self):
+        return self.code in self.FAT_SOLUBLE
 
 
 class NutrientForm(models.Model):

@@ -1,7 +1,8 @@
 {% load i18n journal_tags %}
 <section id="day-summary" class="journal-section" {% if oob %}hx-swap-oob="true"{% endif %}>
-    <div class="element-groups" aria-hidden="true">
-        <div class="element-group">
+        {# The tiles repeat the readings table below, so screen readers skip them (aria-hidden on each group); the gem stays reachable. #}
+    <div class="element-groups">
+        <div class="element-group" aria-hidden="true">
             <p class="element-group__label">{% translate "Minerals" %}</p>
             <div class="periodic" style="--columns: {{ periodic.grid_columns }}">
                 <div class="periodic__row periodic__row--headers">
@@ -24,10 +25,27 @@
                 {% endfor %}
             </div>
         </div>
-        <div class="element-group">
-            <p class="element-group__label">{% translate "Vitamins" %}</p>
-            <div class="element-row vitamin-band">
-                {% for total in vitamins %}{% include "journal/partials/_tile.html" with vitamin=True %}{% endfor %}
+        <div class="vitamin-groups">
+            <div class="element-group" aria-hidden="true">
+                <p class="element-group__label">{% translate "Water-soluble vitamins" %}</p>
+                <div class="element-row vitamin-band">
+                    {% for total in water_vitamins %}{% include "journal/partials/_tile.html" with vitamin=True %}{% endfor %}
+                </div>
+            </div>
+            <div class="element-group" aria-hidden="true">
+                <p class="element-group__label">{% translate "Fat-soluble vitamins" %}</p>
+                <div class="element-row vitamin-band">
+                    {% for total in fat_vitamins %}{% include "journal/partials/_tile.html" with vitamin=True %}{% endfor %}
+                </div>
+            </div>
+            <div class="vitamin-groups__gem">
+                {% include "common/partials/_science_note.html" with note=summary_notes.solubility %}
+            </div>
+        </div>
+        <div class="element-group" aria-hidden="true">
+            <p class="element-group__label">{% translate "Macronutrients" %}</p>
+            <div class="element-row macro-band">
+                {% for total in macros %}{% include "journal/partials/_tile.html" with macro=True %}{% endfor %}
             </div>
         </div>
         <div class="element-group">
