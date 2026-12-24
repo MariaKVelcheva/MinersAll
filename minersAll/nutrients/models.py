@@ -18,6 +18,11 @@ class Source(models.Model):
         ordering = ["title"]
         verbose_name = _("source")
         verbose_name_plural = _("sources")
+        constraints = [
+            # The same paper under a second link (EFSA page vs DOI) would
+            # otherwise slip past get_or_create(url=...) in the seeds.
+            models.UniqueConstraint(fields=["title", "year"], name="nutrients_source_one_per_title_and_year"),
+        ]
 
     def __str__(self):
         return f"{self.title} ({self.year})"

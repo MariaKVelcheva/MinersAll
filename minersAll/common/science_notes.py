@@ -391,6 +391,20 @@ ABOUT_SECTIONS = [
             "url": "https://www.efsa.europa.eu/en/efsajournal/pub/3005",
         },
     }),
+    (_("Supplements and medicines"), {
+        "medicines": {
+            "question": _("Can supplements interact with medicines?"),
+            "text": _(
+                "Some can. Vitamin K, for example, can make the blood thinner "
+                "warfarin work less well, and antioxidants such as vitamins C and "
+                "E might weaken some cancer treatments. Miner's All doesn't ask "
+                "about medicines, so it can't check this for you. If you take "
+                "any, tell your doctor or pharmacist about every supplement you take."
+            ),
+            "source": _("NIH Office of Dietary Supplements, Dietary supplements: what you need to know"),
+            "url": "https://ods.od.nih.gov/factsheets/WYNTK-Consumer/",
+        },
+    }),
     (_("Where the numbers come from"), {
         "efsa_updates": {
             "question": _("Why might these numbers change?"),

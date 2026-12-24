@@ -11,7 +11,7 @@ from minersAll.nutrients.models import (
     Nutrient,
     NutrientRequirement,
     Source,
-    UpperLimit, IntakeRange, NutrientForm,
+    UpperLimit, IntakeRange, NutrientForm, EnergyIncrement,
 )
 from minersAll.nutrients.querysets import ENERGY_GAP_ACTIVITY, ENERGY_GAP_AGE
 
@@ -730,4 +730,22 @@ class SolubilityTests(TestCase):
         for code in ("thiamin", "folate", "vitamin_b12", "vitamin_c"):
             with self.subTest(code=code):
                 self.assertFalse(Nutrient.objects.get(code=code).is_fat_soluble)
+
+
+class SourceTests(TestCase):
+
+    def test_no_paper_is_stored_twice(self):
+        pairs = list(Source.objects.values_list("title", "year"))
+        self.assertEqual(len(pairs), len(set(pairs)))
+
+    def test_energy_needs_and_increments_cite_the_same_source(self):
+        requirement_sources = set(EnergyRequirement.objects.values_list("source", flat=True))
+        increment_sources = set(EnergyIncrement.objects.values_list("source", flat=True))
+        self.assertEqual(len(requirement_sources), 1)
+        self.assertEqual(increment_sources, requirement_sources)
+
+    def test_the_same_paper_under_another_link_is_refused(self):
+        source = Source.objects.first()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Source.objects.create(title=source.title, year=source.year, url="https://example.org/same-paper")
 
