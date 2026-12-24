@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from minersAll.accounts.models import HealthUser
 from minersAll.foods.models import Food, FoodNutrient
+from minersAll.journal.interactions import SUPPLEMENT_INTERACTIONS, COMPETES, HELPS, supplement_interactions
 from minersAll.journal.models import FoodLog
 from minersAll.journal.periodic import periodic_table, position, element_at
 from minersAll.journal.search import search_foods, stem
@@ -751,6 +752,19 @@ class SupplementJournalTests(TestCase):
         log = SupplementLog.objects.get(user=self.user)
         self.assertEqual((log.product, log.units, log.taken_on), (self.magnesium, Decimal("2"), yesterday))
 
+    def test_pairs_among_the_days_supplements_show_on_the_panel(self):
+        multi = Product.objects.create(name="Multi", dose_unit=Product.DoseUnit.TABLET, owner=self.user)
+        for code, amount in (("iron", "30"), ("zinc", "10"), ("vitamin_c", "80")):
+            ProductIngredient.objects.create(
+                product=multi, nutrient=Nutrient.objects.get(code=code), amount_per_unit=Decimal(amount),
+            )
+        self.assertNotContains(self.client.get(reverse("journal")), "Iron and zinc together?")
+        response = self.add(multi, htmx=True)
+        self.assertContains(response, "Iron and zinc together?")
+        self.assertContains(response, "Vitamin C with iron?")
+        self.assertNotContains(response, "Calcium and iron on the same day?")
+
+
     def test_adding_with_htmx_updates_the_supplements_section(self):
         response = self.add(self.vitamin_d, units="0.5", htmx=True)
         self.assertContains(response, 'id="day-supplements"')
@@ -904,4 +918,45 @@ class AmountFilterTests(SimpleTestCase):
     def test_nothing_stays_nothing(self):
         self.assertEqual(amount(None), "")
 
+class SupplementInteractionTests(SimpleTestCase):
 
+    def ids(self, **amounts):
+        totals = [
+            SimpleNamespace(nutrient=SimpleNamespace(code=code), supplement_amount=Decimal(amount))
+            for code, amount in amounts.items()
+        ]
+        return [pair["id"] for pair in supplement_interactions(totals)]
+
+    def test_a_pair_needs_both_nutrients_from_supplements(self):
+        self.assertEqual(self.ids(calcium="500"), [])
+        self.assertEqual(self.ids(calcium="500", iron="0"), [])
+        self.assertEqual(self.ids(calcium="500", iron="14"), ["pair-calcium-iron"])
+
+    def test_iron_and_zinc_only_from_25_mg_of_iron(self):
+        self.assertNotIn("pair-iron-zinc", self.ids(iron="24.9", zinc="10"))
+        self.assertIn("pair-iron-zinc", self.ids(iron="25", zinc="10"))
+
+    def test_competing_pairs_come_before_helping_pairs(self):
+        self.assertEqual(
+            self.ids(vitamin_c="80", iron="30", zinc="10"),
+            ["pair-iron-zinc", "pair-vitamin_c-iron"],
+        )
+
+
+class SupplementInteractionDataTests(TestCase):
+
+    def test_every_pair_names_two_real_nutrients(self):
+        codes = set(Nutrient.objects.values_list("code", flat=True))
+        for pair in SUPPLEMENT_INTERACTIONS:
+            with self.subTest(pair=pair["id"]):
+                self.assertEqual(len(set(pair["nutrients"])), 2)
+                self.assertLessEqual(set(pair["nutrients"]), codes)
+                self.assertLessEqual(set(pair["min_amounts"]), set(pair["nutrients"]))
+                self.assertIn(pair["kind"], (COMPETES, HELPS))
+
+    def test_every_pair_is_complete_and_sourced(self):
+        for pair in SUPPLEMENT_INTERACTIONS:
+            with self.subTest(pair=pair["id"]):
+                for key in ("question", "text", "source", "url"):
+                    self.assertTrue(pair.get(key), f"missing '{key}'")
+                self.assertTrue(pair["url"].startswith("https://"))

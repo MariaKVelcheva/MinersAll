@@ -1624,3 +1624,19 @@ input[type="search"] {
     flex-basis: 100%;
 }
 
+
+
+/* Nutrient pairs among the day's supplements (journal/interactions.py). */
+.supplement-pairs {
+    margin: 1rem 0 1.25rem;
+}
+
+.supplement-pairs__label {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--chalk-faint);
+}
+

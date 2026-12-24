@@ -13,6 +13,7 @@ from django.views.generic import TemplateView
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
 from minersAll.common.science_notes import SUMMARY_NOTES
 from minersAll.journal.forms import FoodLogForm, SupplementLogForm
+from minersAll.journal.interactions import supplement_interactions
 from minersAll.journal.models import FoodLog
 from minersAll.journal.periodic import periodic_table
 from minersAll.journal.search import MIN_QUERY_LENGTH, search_foods
@@ -57,6 +58,7 @@ def day_context(user, day):
         "any_missing_data": any(total.missing_data for total in totals),
         "logs": FoodLog.objects.filter(user=user, eaten_on=day).select_related("food"),
         "supplement_logs": SupplementLog.objects.filter(user=user, taken_on=day).select_related("product"),
+        "supplement_interactions": supplement_interactions(totals),
         "supplement_form": SupplementLogForm(user=user),
         "can_repeat_supplements": SupplementLog.objects.filter(user=user, taken_on=day - timedelta(days=1)).exists(),
         "any_no_limit": any(not total.limits for total in elements + macros),

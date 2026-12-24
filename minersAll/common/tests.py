@@ -8,6 +8,7 @@ from django.urls import reverse, reverse_lazy
 from minersAll.accounts.models import HealthUser
 
 from minersAll.common.science_notes import READING_CELLS, READING_NOTES, SCIENCE_NOTES, SUMMARY_NOTES, ABOUT_SECTIONS
+from minersAll.journal.interactions import SUPPLEMENT_INTERACTIONS
 from minersAll.nutrients.models import Nutrient
 
 
@@ -121,6 +122,7 @@ class GemIdTests(SimpleTestCase):
         notes = list(SCIENCE_NOTES.values()) + list(SUMMARY_NOTES.values())
         notes += [note for cells in READING_NOTES.values() for note in cells.values()]
         notes += [note for _title, section in ABOUT_SECTIONS for note in section.values()]
+        notes += SUPPLEMENT_INTERACTIONS
         ids = [note["id"] for note in notes]
         self.assertEqual(len(ids), len(set(ids)))
 

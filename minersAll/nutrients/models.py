@@ -8,6 +8,7 @@ from minersAll.accounts.models import Sex
 from minersAll.nutrients.querysets import (PopulationQuerySet, ConditionalQuerySet,
                                            RequirementQuerySet, UpperLimitQuerySet, EnergyQuerySet)
 
+
 class Source(models.Model):
     title = models.CharField(_("title"), max_length=255)
     year = models.PositiveSmallIntegerField(_("year"))

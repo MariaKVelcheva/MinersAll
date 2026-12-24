@@ -42,12 +42,6 @@
                 {% include "common/partials/_science_note.html" with note=summary_notes.solubility %}
             </div>
         </div>
-        <div class="element-group" aria-hidden="true">
-            <p class="element-group__label">{% translate "Macronutrients" %}</p>
-            <div class="element-row macro-band">
-                {% for total in macros %}{% include "journal/partials/_tile.html" with macro=True %}{% endfor %}
-            </div>
-        </div>
         <div class="element-group">
             <p class="element-group__label">{% translate "Macronutrients" %}</p>
             <div class="element-row macro-band">

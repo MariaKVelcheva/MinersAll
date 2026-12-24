@@ -21,6 +21,14 @@
         <p class="journal-empty">{% translate "No supplements logged for this day." %}</p>
     {% endif %}
 
+    {% if supplement_interactions %}
+        <div class="gem-notes supplement-pairs">
+            <p class="supplement-pairs__label">{% translate "Your supplements together" %}</p>
+            {% for pair in supplement_interactions %}
+                {% include "common/partials/_science_note.html" with note=pair %}
+            {% endfor %}
+        </div>
+    {% endif %}
     {% if supplement_form.fields.product.queryset.exists %}
         <form class="supplement-add" method="post" action="{% url 'journal_add_supplement' day %}"
               hx-post="{% url 'journal_add_supplement' day %}" hx-swap="none">
