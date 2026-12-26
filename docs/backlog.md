@@ -34,7 +34,6 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [ ] Deployment: Render (web) and Neon (database). Production settings done (December 2026).
 
 ## Decisions taken (for the README later)
-- Nutrient migrations are not squashed: Django can't optimise across `RunPython`, so 40 operations only became 39, and the 22 seed functions would need copying by hand.
 
 ### Data
 
@@ -66,6 +65,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Sources are unique on (title, year): the same paper under a second link (EFSA page vs DOI) slipped past `get_or_create(url=...)` once. Migration 0029 merged that duplicate (EFSA 2013 energy); 0030 adds the constraint.
 - Which vitamins are fat-soluble is a constant (`Nutrient.FAT_SOLUBLE`), not a field: a fixed fact of chemistry that nobody edits in the admin.
 - Supplement pairs are a constant (`SUPPLEMENT_INTERACTIONS` in `journal/interactions.py`), not a model: four fixed, sourced pairs; translatable; no extra queries (each `NutrientTotal` already has `supplement_amount`). Move to a model if the list grows or needs admin editing.
+- Nutrient migrations are not squashed: Django can't optimise across `RunPython`, so 40 operations only became 39, and the 22 seed functions would need copying by hand.
 
 ### Display
 
