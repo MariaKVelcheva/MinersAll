@@ -13,7 +13,6 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [x] Vitamin E: checked in the CIQUAL 2025 documentation (alpha-tocopherol, or unspecified forms for some foods; `DATA_NOTES`).
 - [x] Supplements step: form-specific and added-only limits (magnesium, niacin, folic acid).
 - [ ] Niacin UL in pregnancy: SCF found the data inadequate; adult rows are applied for now.
-- [ ] Squash the nutrient migrations before deployment (0029 merges a duplicate source; the squash absorbs it).
 - [ ] Conditions have no history: a past day uses today's pregnancy or breastfeeding status. Fixing it needs dated conditions (start and end dates), not just the current set.
 - [ ] Optional: niacin estimate from protein as a second, clearly labelled reading (tryptophan ≈ 1% of protein is a textbook estimate, not an official value).
 - [ ] Biotin: CIQUAL has no biotin column, so it is not seeded. EFSA AIs are ready if a sourced dataset turns up: 35 µg (15–17), 40 µg (adults, pregnancy), 45 µg (lactation).
@@ -32,9 +31,10 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [ ] Glycemic index warnings (`show_high_gi_warnings`): CIQUAL has no GI column, so this needs a separate, sourced GI dataset mapped to CIQUAL foods. Sugars can't stand in for GI. EFSA (2010) found the evidence on GI inconclusive: the science note must say so.
 - [x] README (rewritten December 2026, including supplements).
 - [ ] French translation (every user-facing text is already wrapped in `_()` or `{% translate %}`).
-- [ ] Deployment (planned late December): squash migrations first; the host must not have an expiring free database.
+- [ ] Deployment: Render (web) and Neon (database). Production settings done (December 2026).
 
 ## Decisions taken (for the README later)
+- Nutrient migrations are not squashed: Django can't optimise across `RunPython`, so 40 operations only became 39, and the 22 seed functions would need copying by hand.
 
 ### Data
 
