@@ -1,6 +1,6 @@
 # Miner's All
 
-> **Status:** working app, not yet deployed. Food and supplement logging, nutrient targets and limits, and the day view are built and tested (278 tests). Deployment is planned for late December 2026.
+> **Live:** [minersall.onrender.com](https://minersall.onrender.com/) (free hosting: the first visit can take about a minute to load). Food and supplement logging, nutrient targets and limits, and the day view are built and tested (306 tests).
 
 **Miner's All** is a Django nutrition tracker that puts vitamins and minerals first. You log what you eat and the supplements you take, and the app compares your day with the official European reference values for your age, sex, activity level and life stage: how close you are to each target, and whether you went over a safety limit. Every number comes from a cited source, and the app explains the science behind it.
 
@@ -133,7 +133,7 @@ python manage.py test
 - [x] Supplements, with limits that apply to added forms only
 - [ ] More science gems
 - [ ] French translation
-- [ ] Deployment
+- [x] Deployment
 
 Ideas for later: importing supplement labels from Compl'Alim (products declared in France) and the NIH Dietary Supplement Label Database (US products), dated pregnancy and breastfeeding periods so past days use the right life stage, glycemic index warnings (they need a sourced GI dataset, which CIQUAL doesn't have), a weekly view, and food suggestions for what is missing.
 

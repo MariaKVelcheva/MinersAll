@@ -31,7 +31,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [ ] Glycemic index warnings (`show_high_gi_warnings`): CIQUAL has no GI column, so this needs a separate, sourced GI dataset mapped to CIQUAL foods. Sugars can't stand in for GI. EFSA (2010) found the evidence on GI inconclusive: the science note must say so.
 - [x] README (rewritten December 2026, including supplements).
 - [ ] French translation (every user-facing text is already wrapped in `_()` or `{% translate %}`).
-- [ ] Deployment: Render (web) and Neon (database). Production settings done (December 2026).
+- [x] Deployment: Render (web) and Neon (database), live since December 2026.
 
 ## Decisions taken (for the README later)
 
