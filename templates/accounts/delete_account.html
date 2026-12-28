@@ -14,7 +14,9 @@
 
         <form class="form" method="post" novalidate>
             {% csrf_token %}
-            {% include "common/partials/_field.html" with field=form.password %}
+                        {% if form.password %}
+                {% include "common/partials/_field.html" with field=form.password %}
+            {% endif %}
             <button class="button button--danger button--full" type="submit">{% translate "Delete everything" %}</button>
         </form>
 

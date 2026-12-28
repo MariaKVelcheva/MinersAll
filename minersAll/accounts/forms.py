@@ -109,6 +109,9 @@ class DeleteAccountForm(forms.Form):
         self.user = user
         super().__init__(*args, **kwargs)
 
+        if user.is_demo:
+            del self.fields["password"]
+
     def clean_password(self):
         password = self.cleaned_data["password"]
         if not self.user.check_password(password):

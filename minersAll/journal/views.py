@@ -2,6 +2,7 @@ from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
+from django.contrib.auth import login
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,6 +13,7 @@ from django.views.generic import TemplateView
 
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
 from minersAll.common.science_notes import SUMMARY_NOTES
+from minersAll.journal.demo import delete_old_demos, create_demo_user
 from minersAll.journal.forms import FoodLogForm, SupplementLogForm
 from minersAll.journal.interactions import supplement_interactions
 from minersAll.journal.models import FoodLog
@@ -202,4 +204,16 @@ class RepeatSupplementsView(ProfileCompleteRequiredMixin, View):
         else:
             message = _("Everything from the day before is already logged.")
         return updated_day_response(request, day, message)
+
+
+class StartDemoView(View):
+    """Opens a new temporary account, already filled. POST only: it writes data."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        if not request.user.is_authenticated:
+            delete_old_demos()
+            login(request, create_demo_user())
+        return redirect("journal")
 

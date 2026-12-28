@@ -137,6 +137,13 @@ class HealthUser(AbstractUser):
         help_text=_("When the user agreed. Empty means never."),
     )
 
+    is_demo = models.BooleanField(
+        _("demo account"),
+        default=False,
+        editable=False,
+        help_text=_("Temporary account made by the demo button. Deleted automatically."),
+    )
+
     class Meta(AbstractUser.Meta):
         constraints = [
             models.CheckConstraint(

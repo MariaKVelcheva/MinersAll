@@ -28,8 +28,12 @@
                 <p class="hero__text">{% translate "Miner’s All tracks the vitamins and minerals most apps hide behind a paywall, shows where you fall short or go over, and explains the science behind every number." %}</p>
                 <div class="hero__actions">
                     <a class="button" href="{% url 'signup' %}">{% translate "Create an account" %}</a>
-                    <a class="button button--ghost" href="{% url 'login' %}">{% translate "Log in" %}</a>
+                    <form class="inline-form" method="post" action="{% url 'demo' %}">
+                        {% csrf_token %}
+                        <button class="button button--ghost" type="submit">{% translate "Try the demo" %}</button>
+                    </form>
                 </div>
+                <p class="field__help">{% translate "The demo opens a filled-in day. No sign-up, no email." %}</p>
             {% endif %}
         </div>
 

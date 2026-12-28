@@ -7,6 +7,7 @@ register_converter(DateConverter, "date")
 
 urlpatterns = [
     path("", views.DayView.as_view(), name="journal"),
+    path("demo/", views.StartDemoView.as_view(), name="demo"),
     path("<date:day>/", views.DayView.as_view(), name="journal_day"),
     path("<date:day>/add/", views.AddFoodView.as_view(), name="journal_add"),
     path("remove/<int:pk>/", views.RemoveFoodView.as_view(), name="journal_remove"),

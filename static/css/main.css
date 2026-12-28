@@ -1684,3 +1684,10 @@ input[type="search"] {
     color: var(--chalk-muted);
 }
 
+/* Reminder on every page of a demo account. */
+.demo-note {
+    margin-bottom: 1.5rem;
+    border-left-color: var(--rust);
+    font-size: 0.9rem;
+}
+

@@ -42,6 +42,12 @@
     </header>
 
     <main class="page">
+            {% if user.is_demo %}
+            <p class="message demo-note">
+                {% translate "You’re in a demo account with an invented profile. Change anything you like, but don’t enter real health details. It is temporary." %}
+                <a href="{% url 'signup' %}">{% translate "Create your own account" %}</a>
+            </p>
+        {% endif %}
         {% if messages %}
             <div class="messages">
                 {% for message in messages %}
