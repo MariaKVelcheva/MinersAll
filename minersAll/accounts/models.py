@@ -129,6 +129,14 @@ class HealthUser(AbstractUser):
         ),
     )
 
+    health_data_consent_at = models.DateTimeField(
+        _("consent to store health data"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=_("When the user agreed. Empty means never."),
+    )
+
     class Meta(AbstractUser.Meta):
         constraints = [
             models.CheckConstraint(

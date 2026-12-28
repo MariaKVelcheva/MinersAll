@@ -101,10 +101,37 @@
             </label>
             {% include "common/partials/_science_note.html" with note=notes.show_high_gi_warnings %}
         </section>
+        {% if form.consent %}
+            <section class="form-group">
+                <h2 class="form-group__title"><span class="form-group__number">05</span>{% translate "Your consent" %}</h2>
+
+                <div class="field{% if form.consent.errors %} field--error{% endif %}">
+                    <label class="check-row" for="{{ form.consent.id_for_label }}">
+                        {{ form.consent }}
+                        <span class="check-row__text">
+                            <span class="field__label">{{ form.consent.label }}</span>
+                        </span>
+                    </label>
+                    {% for error in form.consent.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+                    <p class="field__help">
+                        {% translate "Some of this is health data. You can withdraw your consent at any time by deleting your account." %}
+                        <a href="{% url 'privacy' %}">{% translate "Privacy" %}</a>
+                    </p>
+                </div>
+            </section>
+        {% endif %}
 
         <div>
             <button class="button" type="submit">{% translate "Save profile" %}</button>
         </div>
     </form>
+
+    <p class="delete-account">
+        {% if user.health_data_consent_at %}
+            {% blocktranslate with day=user.health_data_consent_at|date:"DATE_FORMAT" %}You agreed to the storage of your data on {{ day }}.{% endblocktranslate %}
+        {% endif %}
+        {% translate "Want to leave, or withdraw your consent?" %}
+        <a href="{% url 'delete_account' %}">{% translate "Delete my account" %}</a>
+    </p>
 {% endblock %}
 

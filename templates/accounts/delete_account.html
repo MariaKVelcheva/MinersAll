@@ -1,0 +1,24 @@
+{% extends "common/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Delete your account" %}{% endblock %}
+
+{% block content %}
+    <div class="auth">
+        {% translate "Erase" as page_name %}
+        {% translate "Erbium" as element_name %}
+        {% include "common/partials/_page_tile.html" with number=68 symbol="Er" name=page_name element=element_name %}
+
+        <h1 class="page-title">{% translate "Delete your account" %}</h1>
+        <p class="page-intro">{% translate "This erases your account, profile, journal and supplement products. It can’t be undone." %}</p>
+
+        <form class="form" method="post" novalidate>
+            {% csrf_token %}
+            {% include "common/partials/_field.html" with field=form.password %}
+            <button class="button button--danger button--full" type="submit">{% translate "Delete everything" %}</button>
+        </form>
+
+        <p class="auth__switch"><a href="{% url 'onboarding' %}">{% translate "Keep my account" %}</a></p>
+    </div>
+{% endblock %}
+

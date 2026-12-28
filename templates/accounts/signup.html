@@ -23,7 +23,9 @@
             {% for field in form %}
                 {% include "common/partials/_field.html" with field=field %}
             {% endfor %}
-
+            <p class="field__help">
+                {% translate "What is stored, and how to delete it:" %} <a href="{% url 'privacy' %}">{% translate "Privacy" %}</a>
+            </p>
             <button class="button button--full" type="submit">{% translate "Create account" %}</button>
         </form>
 

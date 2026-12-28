@@ -1640,3 +1640,47 @@ input[type="search"] {
     color: var(--chalk-faint);
 }
 
+/* Privacy page: plain text at a comfortable reading width. */
+.prose {
+    max-width: 42rem;
+}
+
+.prose h2 {
+    margin: 2rem 0 0.5rem;
+    font-size: 1.2rem;
+}
+
+.prose p,
+.prose ul {
+    margin: 0 0 0.75rem;
+}
+
+.prose .page-intro {
+    margin-bottom: 2rem;
+}
+
+.prose ul {
+    padding-left: 1.2rem;
+}
+
+.prose li {
+    margin-bottom: 0.4rem;
+}
+
+/* Deleting an account. */
+.button--danger {
+    border-color: var(--danger);
+    background: var(--danger);
+}
+
+.button--danger:hover {
+    color: var(--danger);
+}
+
+.delete-account {
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--graphite-700);
+    color: var(--chalk-muted);
+}
+

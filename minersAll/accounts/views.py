@@ -1,14 +1,14 @@
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
-from django.views.generic import CreateView, UpdateView
+from django.views.generic import CreateView, FormView, UpdateView
 
 from minersAll.common.science_notes import SCIENCE_NOTES
 
-from .forms import OnboardingForm, SignUpForm
+from .forms import DeleteAccountForm, OnboardingForm, SignUpForm
 
 
 class SignUpView(CreateView):
@@ -47,5 +47,21 @@ class OnboardingView(LoginRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, _("Profile saved."))
+        return super().form_valid(form)
+
+
+class DeleteAccountView(LoginRequiredMixin, FormView):
+    form_class = DeleteAccountForm
+    template_name = "accounts/delete_account.html"
+    success_url = reverse_lazy("home")
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.request.user}
+
+    def form_valid(self, form):
+        user = form.user
+        logout(self.request)
+        user.delete()
+        messages.success(self.request, _("Your account and all its data are deleted."))
         return super().form_valid(form)
 

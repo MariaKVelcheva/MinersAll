@@ -109,6 +109,7 @@ class OnboardingFormTests(TestCase):
             "activity_level": "moderate",
             "conditions": [],
             "unit_preference": "metric",
+            "consent": "on",
         }
         data.update(overrides)
         return OnboardingForm(data=data, instance=self.user)
@@ -198,10 +199,12 @@ class AccountViewTests(TestCase):
             "sex": "F",
             "activity_level": "moderate",
             "unit_preference": "metric",
+            "consent": "on",
         })
         self.assertRedirects(response, reverse("home"))
         user.refresh_from_db()
         self.assertTrue(user.has_complete_profile)
+        self.assertIsNotNone(user.health_data_consent_at)
 
 
 class ProfileCompleteRequiredMixinTests(TestCase):
@@ -231,3 +234,59 @@ class ProfileCompleteRequiredMixinTests(TestCase):
         response = self.get(make_user(complete=True))
         self.assertEqual(response.status_code, 200)
 
+
+class ConsentTests(TestCase):
+
+    DATA = {
+        "date_of_birth": "1992-05-05",
+        "sex": "F",
+        "activity_level": "moderate",
+        "unit_preference": "metric",
+    }
+
+    def test_profile_is_not_saved_without_consent(self):
+        user = make_user()
+        self.client.force_login(user)
+        response = self.client.post(reverse("onboarding"), self.DATA)
+        self.assertIn("consent", response.context["form"].errors)
+        user.refresh_from_db()
+        self.assertFalse(user.has_complete_profile)
+        self.assertIsNone(user.health_data_consent_at)
+
+    def test_consent_is_asked_once_and_its_date_is_kept(self):
+        user = make_user()
+        self.client.force_login(user)
+        self.client.post(reverse("onboarding"), {**self.DATA, "consent": "on"})
+        user.refresh_from_db()
+        first = user.health_data_consent_at
+
+        self.assertNotIn("consent", self.client.get(reverse("onboarding")).context["form"].fields)
+        self.client.post(reverse("onboarding"), self.DATA)
+        user.refresh_from_db()
+        self.assertEqual(user.health_data_consent_at, first)
+
+
+class DeleteAccountTests(TestCase):
+
+    def test_visitors_are_sent_to_login(self):
+        url = reverse("delete_account")
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
+    def test_opening_the_page_deletes_nothing(self):
+        self.client.force_login(make_user())
+        self.assertEqual(self.client.get(reverse("delete_account")).status_code, 200)
+        self.assertEqual(HealthUser.objects.count(), 1)
+
+    def test_a_wrong_password_deletes_nothing(self):
+        self.client.force_login(make_user())
+        response = self.client.post(reverse("delete_account"), {"password": "wrong"})
+        self.assertIn("password", response.context["form"].errors)
+        self.assertEqual(HealthUser.objects.count(), 1)
+
+    def test_the_right_password_deletes_only_this_user_and_logs_out(self):
+        other = make_user("other")
+        self.client.force_login(make_user())
+        response = self.client.post(reverse("delete_account"), {"password": PASSWORD})
+        self.assertRedirects(response, reverse("home"))
+        self.assertEqual(list(HealthUser.objects.all()), [other])
+        self.assertNotIn("_auth_user_id", self.client.session)

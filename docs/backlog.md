@@ -10,6 +10,8 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 
 ## Logic and data
 
+- [ ] Serve the fonts from the app instead of Google Fonts, then remove that line from the privacy page.
+- [ ] A "download my data" button, and a rule for accounts left unused for a long time.
 - [x] Vitamin E: checked in the CIQUAL 2025 documentation (alpha-tocopherol, or unspecified forms for some foods; `DATA_NOTES`).
 - [x] Supplements step: form-specific and added-only limits (magnesium, niacin, folic acid).
 - [ ] Niacin UL in pregnancy: SCF found the data inadequate; adult rows are applied for now.

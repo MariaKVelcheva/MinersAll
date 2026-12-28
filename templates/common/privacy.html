@@ -1,0 +1,63 @@
+{% extends "common/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Privacy" %}{% endblock %}
+
+{% block content %}
+    {% translate "Privacy" as page_name %}
+    {% translate "Protactinium" as element_name %}
+    {% include "common/partials/_page_tile.html" with number=91 symbol="Pa" name=page_name element=element_name %}
+
+    <div class="prose">
+        <h1 class="page-title">{% translate "Privacy" %}</h1>
+        <p class="page-intro">{% translate "What Miner’s All stores about you, why, and how to remove it. Last updated: 27 December 2026." %}</p>
+
+        <h2>{% translate "Who is responsible" %}</h2>
+        <p>
+            {% translate "Miner’s All is a personal learning project by Maria Velcheva, in France." %}
+            {% if contact_email %}
+                {% translate "For any question about your data, write to" %} <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.
+            {% endif %}
+        </p>
+
+        <h2>{% translate "What is stored" %}</h2>
+        <ul>
+            <li>{% translate "Your account: username, email address, a scrambled (hashed) version of your password, and the dates you signed up and last logged in." %}</li>
+            <li>{% translate "Your profile: date of birth, biological sex, activity level, extra energy, life stage (such as pregnancy) and display choices." %}</li>
+            <li>{% translate "Your journal: the foods and supplements you log, and the supplement products you add." %}</li>
+        </ul>
+
+        <h2>{% translate "Why, and on what legal basis" %}</h2>
+        <ul>
+            <li>{% translate "Your account details are needed to give you the service you signed up for." %}</li>
+            <li>{% translate "Your profile and journal can say something about your health. They are used only to calculate your targets and limits, and only with your explicit consent, which you give when you fill in your profile." %}</li>
+        </ul>
+        <p>{% translate "Your data is never sold, used for advertising or used to make decisions about you." %}</p>
+
+        <h2>{% translate "Who can see it" %}</h2>
+        <ul>
+            <li>{% translate "Other users can’t see your data." %}</li>
+            <li>{% translate "The administrator (Maria) can technically access it, and does so only to fix a problem or answer your request." %}</li>
+            <li>{% translate "Two American companies host the app: Render runs the site and Neon stores the database, on servers in Frankfurt, Germany. They may keep technical logs, such as IP addresses." %}</li>
+            <li>{% translate "The fonts come from Google Fonts, so your browser sends your IP address to Google when a page loads." %}</li>
+        </ul>
+
+        <h2>{% translate "Cookies" %}</h2>
+        <p>{% translate "Only the cookies the site needs: to keep you logged in, to protect forms and to show short messages. Your browser also remembers which science gems you opened. There is no tracking." %}</p>
+
+        <h2>{% translate "How long it is kept" %}</h2>
+        <p>{% translate "Until you delete your account. Deleting it removes your profile, journal and products from the database at once. The database’s recovery history can keep a copy for a few more hours." %}</p>
+
+        <h2>{% translate "Your rights" %}</h2>
+        <ul>
+            <li>{% translate "See and correct your data: on your profile and journal pages." %}</li>
+            <li>{% translate "Withdraw your consent and erase everything: delete your account at any time, at the bottom of your profile page." %}</li>
+            <li>{% translate "Get a copy of your data, limit how it is used, or ask anything else: write to the address above." %}</li>
+            <li>
+                {% translate "If you think your rights were not respected, you can complain to the French data protection authority:" %}
+                <a href="https://www.cnil.fr/">CNIL</a>.
+            </li>
+        </ul>
+    </div>
+{% endblock %}
+

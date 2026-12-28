@@ -164,3 +164,9 @@ class ScienceNotePartialTests(SimpleTestCase):
         self.assertIn('title="Why ask?"', html)
         self.assertIn('<span class="gem__question visually-hidden">Why ask?</span>', html)
         self.assertIn('<p class="gem__heading" aria-hidden="true">Why ask?</p>', html)
+
+
+class PrivacyPageTests(TestCase):
+    def test_visitors_can_read_it_and_every_page_links_to_it(self):
+        self.assertEqual(self.client.get(reverse("privacy")).status_code, 200)
+        self.assertContains(self.client.get(reverse("home")), reverse("privacy"))

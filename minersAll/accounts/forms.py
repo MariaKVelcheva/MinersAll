@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from minersAll.accounts.models import MAX_EXTRA_ENERGY_KCAL, Condition, HealthUser, Sex
@@ -15,6 +16,14 @@ class SignUpForm(UserCreationForm):
 class OnboardingForm(forms.ModelForm):
     MIN_AGE = 16
     REQUIRED_FIELDS = ("date_of_birth", "sex", "activity_level")
+
+    consent = forms.BooleanField(
+        label=_(
+            "I agree that Miner's All stores my profile, my life stage and what I log, "
+            "to calculate my targets and limits."
+        ),
+        error_messages={"required": _("The app can't work without this, so please tick the box to continue.")},
+    )
 
     class Meta:
         model = HealthUser
@@ -41,6 +50,8 @@ class OnboardingForm(forms.ModelForm):
         for name in self.REQUIRED_FIELDS:
             self.fields[name].required = True
         self.fields["extra_energy_kcal"].required = False
+        if self.instance.health_data_consent_at:
+            del self.fields["consent"]
         self.fields["sex"].choices = Sex.choices
         self.fields["activity_level"].choices = HealthUser.ActivityLevel.choices
 
@@ -80,4 +91,27 @@ class OnboardingForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+    def save(self, commit=True):
+        if self.cleaned_data.get("consent"):
+            self.instance.health_data_consent_at = timezone.now()
+        return super().save(commit)
+
+
+class DeleteAccountForm(forms.Form):
+    password = forms.CharField(
+        label=_("Your password"),
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError(_("This isn't your current password."))
+        return password
 

@@ -132,6 +132,7 @@ if DEBUG:
         },
     }
 
+CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "")
 AUTH_USER_MODEL = "accounts.HealthUser"
 
 LOGIN_URL = "login"
