@@ -9,7 +9,7 @@ from django.test import SimpleTestCase, TestCase
 from openpyxl import Workbook
 
 from minersAll.foods.ciqual import CiqualValueError, parse_value
-from minersAll.foods.management.commands.import_ciqual import NUTRIENT_COLUMNS
+from minersAll.foods.management.commands.import_ciqual import NUTRIENT_COLUMNS, FALLBACK_COLUMNS
 from minersAll.foods.models import Food, FoodGroup, FoodNutrient
 from minersAll.nutrients.models import Nutrient
 
@@ -43,12 +43,16 @@ EXTRA_COLUMNS = [
     column for code, (column, _) in sorted(NUTRIENT_COLUMNS.items()) if code not in CORE_CODES
 ]
 
-HEADER = CORE_HEADER + [column.replace(" 100g", "\n100g") for column in EXTRA_COLUMNS]
+# Fallback columns come last. The carrot has a value in both the main and the
+# fallback column, so a test fails if the fallback ever wins.
+FALLBACKS = list(FALLBACK_COLUMNS.values())
+
+HEADER = CORE_HEADER + [column.replace(" 100g", "\n100g") for column in EXTRA_COLUMNS + FALLBACKS]
 
 ROWS = [
-    CORE_ROWS[0] + ["1,5"] * len(EXTRA_COLUMNS),
-    CORE_ROWS[1] + ["-"] * len(EXTRA_COLUMNS),
-    CORE_ROWS[2] + ["-"] * len(EXTRA_COLUMNS),
+    CORE_ROWS[0] + ["1,5"] * len(EXTRA_COLUMNS) + ["9,9"] * len(FALLBACKS),
+    CORE_ROWS[1] + ["-"] * len(EXTRA_COLUMNS + FALLBACKS),
+    CORE_ROWS[2] + ["-"] * len(EXTRA_COLUMNS + FALLBACKS),
 ]
 
 
@@ -161,4 +165,12 @@ class ImportCommandTests(TestCase):
             with self.subTest(code=code):
                 value = carrot.nutrients.get(nutrient__code=code)
                 self.assertEqual(value.amount_per_100g, Decimal("1.5"))
+
+    def test_vitamin_e_is_alpha_tocopherol_or_else_the_other_column(self):
+        rows = [ROWS[0], ROWS[1][:-1] + ["0,8"], ROWS[2]]
+        self.run_import(rows=rows)
+        vitamin_e = FoodNutrient.objects.filter(nutrient__code="vitamin_e")
+        self.assertEqual(vitamin_e.get(food__ciqual_code=20009).amount_per_100g, Decimal("1.5"))
+        self.assertEqual(vitamin_e.get(food__ciqual_code=13401).amount_per_100g, Decimal("0.8"))
+        self.assertFalse(vitamin_e.filter(food__ciqual_code=24999).exists())
 

@@ -204,7 +204,7 @@ READING_NOTES = {
             "text": _(
                 "Vitamin E is a family of compounds, but EFSA counts only "
                 "alpha-tocopherol, the form recognised as essential. CIQUAL "
-                "measures alpha-tocopherol too, but for a few foods its value may "
+                "measures alpha-tocopherol too, but for some foods its value may "
                 "include other forms, so your total could be slightly high."
             ),
             "source": _("EFSA, Dietary Reference Values for vitamin E"),

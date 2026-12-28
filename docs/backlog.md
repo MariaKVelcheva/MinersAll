@@ -39,6 +39,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 
 ### Data
 
+- Vitamin E import: CIQUAL 2025 has two columns that never overlap. Alpha-tocopherol is read first, "Vitamin E" (unspecified forms) only when it is empty (`FALLBACK_COLUMNS`). Until 28 December 2026 only the second was read, so 1,734 foods had no vitamin E.
 - Pregnancy and breastfeeding rows start at 18: EFSA lists them next to the adult values. Pregnant or breastfeeding teenagers get the teen values.
 - A condition row exists only when EFSA's value differs from the general one.
 - Two conditions matching one nutrient: the target takes the higher amount, the limit the lower one.

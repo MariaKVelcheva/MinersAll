@@ -39,7 +39,7 @@ NUTRIENT_COLUMNS = {
     "vitamin_b12": ("Vitamin B12 (µg 100g)", Nutrient.Unit.UG),
     "vitamin_b6": ("Vitamin B6 (mg 100g)", Nutrient.Unit.MG),
     "vitamin_c": ("Vitamin C (mg 100g)", Nutrient.Unit.MG),
-    "vitamin_e": ("Vitamin E (mg 100g)", Nutrient.Unit.MG),
+    "vitamin_e": ("Alpha-tocopherol (vitamine E)(mg 100g)", Nutrient.Unit.MG),
     "zinc": ("Zinc (mg 100g)", Nutrient.Unit.MG),
     "pantothenic_acid": ("Vitamin B5 or Pantothenic acid (mg 100g)", Nutrient.Unit.MG),
     "vitamin_k": ("Vitamin K1 (µg 100g)", Nutrient.Unit.UG),
@@ -53,6 +53,13 @@ NUTRIENT_COLUMNS = {
     "fat": ("Fat (g 100g)", Nutrient.Unit.G),
     "fibre": ("Fibres (g 100g)", Nutrient.Unit.G),
     "sugars": ("Sugars (g 100g)", Nutrient.Unit.G),
+}
+
+# Read only when the main column is empty for a food. CIQUAL 2025 has two vitamin E
+# columns and never fills both: alpha-tocopherol (the form EFSA's target is about),
+# or, for some foods, vitamin E of unspecified forms.
+FALLBACK_COLUMNS = {
+    "vitamin_e": "Vitamin E (mg 100g)",
 }
 
 # Unit differences accepted on purpose, as (CIQUAL unit, our unit). Every other
@@ -102,6 +109,7 @@ class Command(BaseCommand):
         expected = {"alim_code", "alim_nom_eng"} | {code for code, _ in GROUP_LEVELS}
         expected |= {name for _, name in GROUP_LEVELS}
         expected |= {column for column, _ in NUTRIENT_COLUMNS.values()}
+        expected |= set(FALLBACK_COLUMNS.values())
         missing = expected - set(header)
         if missing:
             raise CommandError(f"Columns not found in the file: {', '.join(sorted(missing))}")
@@ -168,8 +176,11 @@ class Command(BaseCommand):
         for row in rows:
             food = foods[int(clean_text(row["alim_code"]))]
             for nutrient, column in nutrients.values():
+                fallback = FALLBACK_COLUMNS.get(nutrient.code)
                 try:
                     parsed = parse_value(row[column])
+                    if parsed is None and fallback:
+                        parsed = parse_value(row[fallback])
                 except CiqualValueError as error:
                     raise CommandError(f"Food {row['alim_code']}, {column}: {error}") from None
                 if parsed is None:
