@@ -1,3 +1,4 @@
+import re
 from datetime import date
 
 from django.core.exceptions import FieldDoesNotExist
@@ -174,3 +175,11 @@ class PrivacyPageTests(TestCase):
     def test_the_medical_disclaimer_is_in_the_footer(self):
         self.assertContains(self.client.get(reverse("home")), "not medical advice")
 
+
+class NoOutsideRequestsTests(TestCase):
+
+    def test_pages_load_nothing_from_other_sites(self):
+        html = self.client.get(reverse("home")).content.decode()
+        for tag in re.findall(r"<(?:link|script|img)[^>]*>", html):
+            with self.subTest(tag=tag):
+                self.assertNotIn("//", tag)
