@@ -25,7 +25,7 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [x] Macronutrients and energy (December 2026). Decisions under "Decisions taken".
 - [ ] Macronutrients, later: check the macro tiles' position once deployed; saturated fat if ever wanted (EFSA: as low as possible, so a "no target" tile like sugars).
 - [x] Supplements: forms, products, logging, summary, per-form limits (December 2026).
-  - [ ] Later: Compl'Alim import (products sold in France), DSLD import (US products, IU conversion for vitamins A, D and E), photo pre-fill of the product form.
+- [ ] Later: Compl'Alim import (products sold in France), DSLD import (US products, IU conversion for vitamins A, D and E), photo pre-fill of the product form.
 - [x] Supplement pairs that compete or help (December 2026, `journal/interactions.py`).
 - [x] Vitamins grouped as water- and fat-soluble (December 2026).
 - [x] Science gems pass and the "About the numbers" page (December 2026).
@@ -36,6 +36,9 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - [x] Deployment: Render (web) and Neon (database), live since December 2026.
 
 ## Decisions taken (for the README later)
+
+- Demo accounts (`journal/demo.py`): one temporary account per visitor, no password, 24 hours, 200 at most. No scheduled jobs on free Render, so starting a demo deletes the old ones first.
+- Consent to store health data is dated (`HealthUser.health_data_consent_at`), asked once in the profile form. Withdrawing it means deleting the account.
 
 ### Data
 
@@ -69,6 +72,8 @@ Front-end pass done (December 2026): periodic table layout, readings details, re
 - Which vitamins are fat-soluble is a constant (`Nutrient.FAT_SOLUBLE`), not a field: a fixed fact of chemistry that nobody edits in the admin.
 - Supplement pairs are a constant (`SUPPLEMENT_INTERACTIONS` in `journal/interactions.py`), not a model: four fixed, sourced pairs; translatable; no extra queries (each `NutrientTotal` already has `supplement_amount`). Move to a model if the list grows or needs admin editing.
 - Nutrient migrations are not squashed: Django can't optimise across `RunPython`, so 40 operations only became 39, and the 22 seed functions would need copying by hand.
+- Demo accounts (`journal/demo.py`): one temporary account per visitor, no password, 24 hours, 200 at most. No scheduled jobs on free Render, so starting a demo deletes the old ones first.
+- Consent to store health data is dated (`HealthUser.health_data_consent_at`), asked once in the profile form. Withdrawing it means deleting the account.
 
 ### Display
 
