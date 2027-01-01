@@ -1,24 +1,53 @@
-{% load i18n %}
+{% load i18n journal_tags %}
 <section id="day-log" class="journal-section" {% if oob %}hx-swap-oob="true"{% endif %}>
-    <h2 class="section-title">{% translate "Logged samples" %}</h2>
-    {% if logs %}
+    <div class="log-header">
+        <h2 class="section-title">{% translate "Logged samples" %}{% if logged_foods %} ({{ logged_foods|length }}){% endif %}</h2>
+        {% if logged_foods %}<a class="log-header__link" href="#day-summary">{% translate "See your elements" %} ↓</a>{% endif %}
+    </div>
+    {% if logged_foods %}
         <ul class="sample-list">
-            {% for log in logs %}
-                <li class="sample">
-                    <span class="sample__food">{{ log.food }}</span>
-                    <span class="sample__grams">{{ log.grams|floatformat:"-1" }} g</span>
-                    <form class="inline-form" method="post" action="{% url 'journal_remove' log.pk %}"
-                          hx-post="{% url 'journal_remove' log.pk %}" hx-swap="none">
-                        {% csrf_token %}
-                        <button class="link-button" type="submit">
-                            {% translate "Remove" %}<span class="visually-hidden"> {{ log.food }}</span>
-                        </button>
-                    </form>
-                </li>
+            {% for food in logged_foods %}
+                {% with log=food.log %}
+                    {# HTMX moves the focus to the autofocus element, which also scrolls the new line into view. #}
+                    <li class="sample{% if log.pk == added_log %} sample--new{% endif %}"{% if log.pk == added_log %} tabindex="-1" autofocus{% endif %}>
+                        <details class="sample__details">
+                            <summary class="sample__summary">
+                                <span class="sample__food">{{ log.food }}</span>
+                                <span class="sample__highlights">
+                                    {% for line in food.highlights %}<span class="sample__chip" title="{% blocktranslate with name=line.nutrient.name percent=line.percent %}{{ name }}: {{ percent }}% of your daily target{% endblocktranslate %}"><b>{{ line.nutrient.symbol }}</b> {{ line.percent }}%</span>{% endfor %}
+                                </span>
+                                <span class="sample__grams">{{ log.grams|floatformat:"-1" }} g</span>
+                            </summary>
+                            <div class="food-details">
+                                <p class="food-details__intro">{% blocktranslate with grams=log.grams|floatformat:"-1" %}In {{ grams }} g. Percentages are the part of your daily target that this food covers.{% endblocktranslate %}</p>
+                                {% for label, lines in food.groups %}
+                                    <div class="food-details__group">
+                                        <h3 class="element-group__label">{{ label }}</h3>
+                                        <ul class="food-details__list">
+                                            {% for line in lines %}
+                                                <li><span>{{ line.nutrient.name }}</span> {% if line.no_amount_label %}<span class="food-details__none">{{ line.no_amount_label }}</span>{% else %}<span>{% if line.total.lower_bound %}≥ {% endif %}{{ line.part.amount|amount }} {{ line.nutrient.short_unit }}</span>{% endif %} <span class="food-details__percent">{% if line.percent is not None %}{{ line.percent }}%{% endif %}</span></li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% if forloop.last and food.energy and not food.energy.no_amount_label %}
+                                            <p class="food-details__energy">{% translate "Energy" %}: {{ food.energy.part.amount|amount }} kJ</p>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </details>
+                        <form class="inline-form" method="post" action="{% url 'journal_remove' log.pk %}"
+                              hx-post="{% url 'journal_remove' log.pk %}" hx-swap="none">
+                            {% csrf_token %}
+                            <button class="link-button" type="submit">
+                                {% translate "Remove" %}<span class="visually-hidden"> {{ log.food }}</span>
+                            </button>
+                        </form>
+                    </li>
+                {% endwith %}
             {% endfor %}
         </ul>
     {% else %}
-        <p class="journal-empty">{% translate "Nothing logged for this day yet. Search below to add your first food." %}</p>
+        <p class="journal-empty">{% translate "Nothing logged for this day yet. Search above to add your first food." %}</p>
     {% endif %}
 </section>
 

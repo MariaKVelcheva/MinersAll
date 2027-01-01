@@ -164,6 +164,13 @@ def supplement_intake(user, day):
 
 
 @dataclass
+class FoodPart:
+    amount: Decimal = ZERO
+    # Empty when CIQUAL has no value for this food and nutrient.
+    qualifier: str = ""
+
+
+@dataclass
 class NutrientTotal:
     EMPTY = "empty"
     OVER = "over"
@@ -194,6 +201,8 @@ class NutrientTotal:
     no_target_reason: str = ""
     intake_range: IntakeRange | None = None
     day_energy_kj: Decimal | None = None
+    # FoodLog id → FoodPart: the pieces `amount` is added up from.
+    by_log: dict = field(default_factory=dict)
 
     @property
     def over_limits(self):
@@ -358,15 +367,20 @@ def daily_summary(user, day):
         amount = Decimal("0")
         below_detection = False
         missing_data = False
+        by_log = {}
 
         for log in logs:
             value = values.get((log.food_id, nutrient.id))
             if value is None:
                 missing_data = True
+                by_log[log.pk] = FoodPart()
             elif value.qualifier != FoodNutrient.Qualifier.EXACT:
                 below_detection = True
+                by_log[log.pk] = FoodPart(qualifier=value.qualifier)
             else:
-                amount += value.amount_per_100g * log.grams / HUNDRED
+                part = value.amount_per_100g * log.grams / HUNDRED
+                amount += part
+                by_log[log.pk] = FoodPart(amount=part, qualifier=value.qualifier)
 
         supplement_amount = supplements.by_nutrient[nutrient.id] + supplements.by_component[nutrient.id]
         amount += supplement_amount
@@ -389,6 +403,7 @@ def daily_summary(user, day):
             data_note=DATA_NOTES.get(nutrient.code, ""),
             no_target_reason=no_target_reason(nutrient, requirement, target, energy_gap, ranges.get(nutrient.id)),
             intake_range=ranges.get(nutrient.id),
+            by_log=by_log,
         )
 
     energy_kj = next(

@@ -14,12 +14,14 @@ from django.views.generic import TemplateView
 from minersAll.accounts.mixins import ProfileCompleteRequiredMixin
 from minersAll.common.science_notes import SUMMARY_NOTES
 from minersAll.journal.demo import delete_old_demos, create_demo_user
+from minersAll.journal.food_details import logged_foods
 from minersAll.journal.forms import FoodLogForm, SupplementLogForm
 from minersAll.journal.interactions import supplement_interactions
 from minersAll.journal.models import FoodLog
 from minersAll.journal.periodic import periodic_table
 from minersAll.journal.search import MIN_QUERY_LENGTH, search_foods
 from minersAll.journal.summary import daily_summary
+from minersAll.journal.templatetags.journal_tags import amount
 from minersAll.nutrients.models import Nutrient, EnergyRequirement
 from minersAll.supplements.models import SupplementLog
 
@@ -42,6 +44,7 @@ def checked_day(day):
 
 def day_context(user, day):
     totals = daily_summary(user, day)
+    logs = FoodLog.objects.filter(user=user, eaten_on=day).select_related("food")
     by_kind = {kind: [total for total in totals if total.nutrient.kind == kind] for kind in Nutrient.Kind}
     elements = by_kind[Nutrient.Kind.MINERAL] + by_kind[Nutrient.Kind.VITAMIN]
     macros = by_kind[Nutrient.Kind.MACRONUTRIENT]
@@ -58,7 +61,7 @@ def day_context(user, day):
         "any_lower_bound": any(total.lower_bound and total.logged for total in totals),
         "any_below_detection": any(total.below_detection for total in totals),
         "any_missing_data": any(total.missing_data for total in totals),
-        "logs": FoodLog.objects.filter(user=user, eaten_on=day).select_related("food"),
+        "logged_foods": logged_foods(logs, totals),
         "supplement_logs": SupplementLog.objects.filter(user=user, taken_on=day).select_related("product"),
         "supplement_interactions": supplement_interactions(totals),
         "supplement_form": SupplementLogForm(user=user),
@@ -75,9 +78,9 @@ def day_url(day, query=""):
     return url
 
 
-def updated_day_response(request, day, message, query=""):
+def updated_day_response(request, day, message, query="", **extra):
     if is_htmx(request):
-        context = day_context(request.user, day) | {"status": message}
+        context = day_context(request.user, day) | {"status": message} | extra
         return render(request, UPDATE_TEMPLATE, context)
     messages.success(request, message)
     return redirect(day_url(day, query))
@@ -125,7 +128,7 @@ class AddFoodView(ProfileCompleteRequiredMixin, View):
         form = FoodLogForm(request.POST)
 
         if not form.is_valid():
-            message = _("Enter a weight of at least 0.1 g.")
+            message = _("Enter a weight between 0.1 and 99,999.9 g.")
             if is_htmx(request):
                 context = day_context(request.user, day) | {"status": message, "status_error": True}
                 return render(request, UPDATE_TEMPLATE, context)
@@ -137,7 +140,8 @@ class AddFoodView(ProfileCompleteRequiredMixin, View):
         log.eaten_on = day
         log.save()
         message = _("Added %(grams)s g of %(food)s.") % {"grams": log.grams, "food": log.food}
-        return updated_day_response(request, day, message, query)
+        # added_log closes the search and marks the new line in the log.
+        return updated_day_response(request, day, message, query, added_log=log.pk)
 
 
 class RemoveFoodView(ProfileCompleteRequiredMixin, View):
@@ -168,7 +172,7 @@ class AddSupplementView(ProfileCompleteRequiredMixin, View):
         log.user = request.user
         log.taken_on = day
         log.save()
-        message = _("Added %(units)s × %(product)s.") % {"units": log.units.normalize(), "product": log.product}
+        message = _("Added %(units)s × %(product)s.") % {"units": amount(log.units), "product": log.product}
         return updated_day_response(request, day, message)
 
 

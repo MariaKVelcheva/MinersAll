@@ -1,0 +1,23 @@
+{% load i18n %}
+<section id="day-add" class="journal-section day-add" {% if oob %}hx-swap-oob="true"{% endif %}>
+    <h2 class="section-title">{% translate "Add a food" %}</h2>
+    <form class="search" method="get" action="{% url 'journal_day' day %}" role="search">
+        <label class="visually-hidden" for="food-search">{% translate "Search foods" %}</label>
+        <input
+            id="food-search"
+            type="search"
+            name="q"
+            value="{{ query }}"
+            placeholder="{% translate 'Search foods, e.g. lentils' %}"
+            autocomplete="off"
+            hx-get="{% url 'journal_day' day %}"
+            hx-trigger="input changed delay:300ms, search"
+            hx-target="#search-results"
+        >
+        <button class="button" type="submit">{% translate "Search" %}</button>
+    </form>
+    <div id="search-results" aria-live="polite">
+        {% include "journal/partials/_search_results.html" %}
+    </div>
+</section>
+
